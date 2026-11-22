@@ -54,8 +54,11 @@ from bayes_demand_fcst.weather.primary import (
     align_causal_local,
     canonical_primary_hours,
     collapse_precipitation_cycle,
+    harmonic_model_is_plausible,
     impute_precipitation_hurdle,
+    mask_invalid_primary_observations,
     reconcile_group_a,
+    reconcile_primary_bounds,
 )
 from bayes_demand_fcst.weather.primary_store import build_weather_primary_hourly
 from bayes_demand_fcst.weather.provenance import WeatherCleanProvenance, WeatherProvenance
@@ -99,12 +102,15 @@ __all__ = [
     "find_weather_source_files",
     "fit_harmonic_model",
     "harmonic_design_matrix",
+    "harmonic_model_is_plausible",
     "impute_precipitation_hurdle",
+    "mask_invalid_primary_observations",
     "nearest_causal_observation",
     "ordinary_kriging",
     "predict_harmonic_model",
     "prior_shrunk_idw",
     "reconcile_group_a",
+    "reconcile_primary_bounds",
     "require_utc_datetime",
     "select_causal_neighborhood",
     "simple_kriging",

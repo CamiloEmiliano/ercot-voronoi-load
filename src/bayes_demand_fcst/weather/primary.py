@@ -18,6 +18,19 @@ LOCAL_OBSERVATION_LOOKBACK = timedelta(minutes=60)
 MISSING_PROVENANCE = 255
 PRIMARY_SMOOTH_VARIABLES = ("tmpf", "dwpf", "feel_diff", "alti")
 PRIMARY_VARIABLES = (*PRIMARY_SMOOTH_VARIABLES, "p01i")
+TMPF_MIN_F = -100.0
+TMPF_MAX_F = 140.0
+DWPF_MIN_F = -100.0
+DWPF_MAX_F = 120.0
+FEEL_MIN_F = -100.0
+FEEL_MAX_F = 180.0
+ALTI_MIN_INHG = 28.5
+ALTI_MAX_INHG = 31.2
+PRIMARY_HARMONIC_BOUNDS = {
+    "tmpf": (TMPF_MIN_F, TMPF_MAX_F),
+    "dwpf": (DWPF_MIN_F, DWPF_MAX_F),
+    "alti": (ALTI_MIN_INHG, ALTI_MAX_INHG),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +149,91 @@ def reconcile_group_a(frame: pd.DataFrame) -> pd.DataFrame:
     reconciled["relh"] = relative_humidity.where(valid_pair).clip(lower=0.0, upper=100.0)
     reconciled["feel"] = reconciled["tmpf"] + reconciled["feel_diff"]
     return reconciled
+
+
+def harmonic_model_is_plausible(variable: str, coefficients: Sequence[float]) -> bool:
+    """Check the theoretical harmonic envelope against broad physical sensor bounds."""
+    if variable not in PRIMARY_HARMONIC_BOUNDS:
+        return True
+    values = np.asarray(tuple(coefficients), dtype=np.float64)
+    if len(values) != 7 or not np.isfinite(values).all():
+        return False
+    amplitude = sum(math.hypot(values[index], values[index + 1]) for index in (1, 3, 5))
+    lower = float(values[0] - amplitude)
+    upper = float(values[0] + amplitude)
+    bound_lower, bound_upper = PRIMARY_HARMONIC_BOUNDS[variable]
+    return lower >= bound_lower and upper <= bound_upper
+
+
+def mask_invalid_primary_observations(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Mask physically implausible raw values before causal local alignment."""
+    masked = frame.copy()
+    apparent_temperature = (
+        masked["tmpf"] + masked["feel_diff"]
+        if {"tmpf", "feel_diff"}.issubset(masked.columns)
+        else pd.Series(np.nan, index=masked.index, dtype="float64")
+    )
+    quality = {
+        "input_tmpf_out_of_bounds": 0,
+        "input_dwpf_out_of_bounds": 0,
+        "input_feel_out_of_bounds": 0,
+        "input_alti_out_of_bounds": 0,
+    }
+    if "tmpf" in masked.columns:
+        invalid_tmpf = masked["tmpf"].notna() & (
+            masked["tmpf"].lt(TMPF_MIN_F) | masked["tmpf"].gt(TMPF_MAX_F)
+        )
+        quality["input_tmpf_out_of_bounds"] = int(invalid_tmpf.sum())
+        masked.loc[invalid_tmpf, "tmpf"] = np.nan
+    if "dwpf" in masked.columns:
+        invalid_dwpf = masked["dwpf"].notna() & (
+            masked["dwpf"].lt(DWPF_MIN_F) | masked["dwpf"].gt(DWPF_MAX_F)
+        )
+        quality["input_dwpf_out_of_bounds"] = int(invalid_dwpf.sum())
+        masked.loc[invalid_dwpf, "dwpf"] = np.nan
+    if {"tmpf", "feel_diff"}.issubset(masked.columns):
+        invalid_feel = apparent_temperature.notna() & (
+            apparent_temperature.lt(FEEL_MIN_F) | apparent_temperature.gt(FEEL_MAX_F)
+        )
+        quality["input_feel_out_of_bounds"] = int(invalid_feel.sum())
+        masked.loc[invalid_feel, "feel_diff"] = np.nan
+    if "alti" in masked.columns:
+        invalid_alti = masked["alti"].notna() & (
+            masked["alti"].lt(ALTI_MIN_INHG) | masked["alti"].gt(ALTI_MAX_INHG)
+        )
+        quality["input_alti_out_of_bounds"] = int(invalid_alti.sum())
+        masked.loc[invalid_alti, "alti"] = np.nan
+    return masked, quality
+
+
+def reconcile_primary_bounds(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Clip physically bounded primary fields after causal interpolation without changing provenance."""
+    reconciled = frame.copy()
+    quality = {
+        "alti_clipped_low": 0,
+        "alti_clipped_high": 0,
+        "feel_clipped_low": 0,
+        "feel_clipped_high": 0,
+    }
+    if {"tmpf", "feel", "feel_diff"}.issubset(reconciled.columns):
+        feel_low = reconciled["feel"].lt(FEEL_MIN_F)
+        feel_high = reconciled["feel"].gt(FEEL_MAX_F)
+        quality["feel_clipped_low"] = int(feel_low.sum())
+        quality["feel_clipped_high"] = int(feel_high.sum())
+        reconciled.loc[feel_low, "feel"] = FEEL_MIN_F
+        reconciled.loc[feel_high, "feel"] = FEEL_MAX_F
+        adjusted = feel_low | feel_high
+        reconciled.loc[adjusted, "feel_diff"] = (
+            reconciled.loc[adjusted, "feel"] - reconciled.loc[adjusted, "tmpf"]
+        )
+    if "alti" in reconciled.columns:
+        alti_low = reconciled["alti"].lt(ALTI_MIN_INHG)
+        alti_high = reconciled["alti"].gt(ALTI_MAX_INHG)
+        quality["alti_clipped_low"] = int(alti_low.sum())
+        quality["alti_clipped_high"] = int(alti_high.sum())
+        reconciled.loc[alti_low, "alti"] = ALTI_MIN_INHG
+        reconciled.loc[alti_high, "alti"] = ALTI_MAX_INHG
+    return reconciled, quality
 
 
 def collapse_precipitation_cycle(observations: pd.DataFrame) -> pd.DataFrame:

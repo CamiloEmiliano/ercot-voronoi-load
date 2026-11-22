@@ -30,8 +30,11 @@ from bayes_demand_fcst.weather.primary import (
     align_causal_local,
     canonical_primary_hours,
     collapse_precipitation_cycle,
+    harmonic_model_is_plausible,
     impute_precipitation_hurdle,
+    mask_invalid_primary_observations,
     reconcile_group_a,
+    reconcile_primary_bounds,
 )
 from bayes_demand_fcst.weather.provenance import WeatherProvenance
 from bayes_demand_fcst.weather.space_time import SpaceTimeObservation, SpaceTimePoint
@@ -274,12 +277,20 @@ def _load_harmonic_models(
     station_ids = stations["station_id"].tolist()
     selected_fitted_variables = tuple(variable for variable in variables if variable in {"tmpf", "dwpf", "alti"})
     periods = tuple(float(value) for value in DEFAULT_HARMONIC_PERIODS_HOURS)
+    rejected_count = 0
 
     for variable in selected_fitted_variables:
         available = coefficients.loc[coefficients["variable"].astype(str).eq(variable)].copy()
-        available_by_station = {
-            str(row.station_id): row for row in available.itertuples(index=False)
-        }
+        available_by_station: dict[str, Any] = {}
+        for row in available.itertuples(index=False):
+            values = np.asarray(
+                [getattr(row, column) for column in coefficient_columns],
+                dtype=np.float64,
+            )
+            if harmonic_model_is_plausible(variable, values):
+                available_by_station[str(row.station_id)] = row
+            else:
+                rejected_count += 1
         for station_id in station_ids:
             row = available_by_station.get(station_id)
             if row is not None:
@@ -318,7 +329,10 @@ def _load_harmonic_models(
                 coefficients=np.asarray(values, dtype=np.float64),
                 fallback_from=source_ids if station_id not in available_by_station else (),
             )
-    return models, {"station_variable_harmonic_fallbacks": fallback_count}
+    return models, {
+        "station_variable_harmonic_fallbacks": fallback_count,
+        "station_variable_harmonic_fits_rejected": rejected_count,
+    }
 
 
 def _drift_prediction(model: HarmonicDriftModel, timestamps: pd.DatetimeIndex) -> np.ndarray:
@@ -359,9 +373,9 @@ def _load_clean_window(
     source_start: pd.Timestamp,
     output_end: pd.Timestamp,
     variables: Sequence[str],
-) -> tuple[pd.DataFrame, tuple[Path, ...], int]:
+) -> tuple[pd.DataFrame, tuple[Path, ...], int, dict[str, int]]:
     paths = _discover_clean_partitions(clean_dir, source_start, output_end)
-    columns = ["station_id", "observed_at_utc", *variables]
+    columns = list(dict.fromkeys(["station_id", "observed_at_utc", *variables, "tmpf"]))
     frames = [pd.read_parquet(path, columns=columns) for path in paths]
     frame = pd.concat(frames, ignore_index=True)
     frame["station_id"] = frame["station_id"].astype(str)
@@ -370,7 +384,8 @@ def _load_clean_window(
     frame = frame.loc[
         frame["observed_at_utc"].between(source_start, output_end, inclusive="both")
     ].copy()
-    return frame, paths, future_count
+    frame, input_quality = mask_invalid_primary_observations(frame)
+    return frame, paths, future_count, input_quality
 
 
 def _observation_series(
@@ -659,6 +674,18 @@ def _validate_primary_physics(frame: pd.DataFrame, variables: Sequence[str]) -> 
         quality["alti_out_of_bounds"] = int(
             frame["alti"].lt(28.5).sum() + frame["alti"].gt(31.2).sum()
         )
+    if "tmpf" in variables:
+        quality["tmpf_out_of_physical_bounds"] = int(
+            frame["tmpf"].lt(-100.0).sum() + frame["tmpf"].gt(140.0).sum()
+        )
+    if "dwpf" in variables:
+        quality["dwpf_out_of_physical_bounds"] = int(
+            frame["dwpf"].lt(-100.0).sum() + frame["dwpf"].gt(120.0).sum()
+        )
+    if {"tmpf", "dwpf", "feel_diff"}.issubset(variables):
+        quality["feel_out_of_physical_bounds"] = int(
+            frame["feel"].lt(-100.0).sum() + frame["feel"].gt(180.0).sum()
+        )
     selected_value_columns = list(variables)
     if "tmpf" in variables:
         selected_value_columns.append("tmpf_12h")
@@ -739,13 +766,24 @@ def build_weather_primary_hourly(
         "negative_precipitation": 0,
         "wet_probability_out_of_bounds": 0,
         "alti_out_of_bounds": 0,
+        "alti_clipped_low": 0,
+        "alti_clipped_high": 0,
+        "feel_clipped_low": 0,
+        "feel_clipped_high": 0,
+        "input_tmpf_out_of_bounds": 0,
+        "input_dwpf_out_of_bounds": 0,
+        "input_feel_out_of_bounds": 0,
+        "input_alti_out_of_bounds": 0,
+        "tmpf_out_of_physical_bounds": 0,
+        "dwpf_out_of_physical_bounds": 0,
+        "feel_out_of_physical_bounds": 0,
         "non_finite_selected_values": 0,
     }
     try:
         for period, period_start, period_end in periods:
             context_start = max(COMPUTATION_START_UTC, period_start - pd.Timedelta(hours=TMPF_12H_CONTEXT_HOURS))
             source_start = context_start - SPATIAL_OBSERVATION_LOOKBACK
-            observations, paths, future_count = _load_clean_window(
+            observations, paths, future_count, input_quality = _load_clean_window(
                 clean_dir,
                 source_start,
                 period_end,
@@ -754,6 +792,8 @@ def build_weather_primary_hourly(
             all_files.update(paths)
             input_rows_scanned += len(observations)
             future_observations_excluded += future_count
+            for key, value in input_quality.items():
+                physical_quality[key] += value
             observation_series = _observation_series(observations, stations, models, smooth_variables)
             context_hours = pd.date_range(context_start, period_end, freq="h", tz="UTC")
 
@@ -776,6 +816,9 @@ def build_weather_primary_hourly(
                 cube = _fill_precipitation(cube, distances, neighbors, idw_parameters)
             cube = _add_derived_group_a_and_rolling(cube, selected_variables)
             cube = cube.loc[cube["timestamp_utc"].between(period_start, period_end)].copy()
+            cube, clipping_quality = reconcile_primary_bounds(cube)
+            for key, value in clipping_quality.items():
+                physical_quality[key] += value
             _accumulate_output_methods(cube, selected_variables, counts)
             period_physics = _validate_primary_physics(cube, selected_variables)
             for key, value in period_physics.items():

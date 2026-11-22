@@ -14,8 +14,11 @@ from bayes_demand_fcst.weather import (
     collapse_precipitation_cycle,
     build_weather_primary_hourly,
     canonical_primary_hours,
+    harmonic_model_is_plausible,
     impute_precipitation_hurdle,
+    mask_invalid_primary_observations,
     reconcile_group_a,
+    reconcile_primary_bounds,
     weather_primary_hourly_schema,
 )
 
@@ -149,6 +152,90 @@ def test_group_a_reconciliation_enforces_saturation_and_humidity() -> None:
     assert reconciled.loc[0, "dwpf"] == 80.0
     assert 0.0 <= reconciled.loc[0, "relh"] <= 100.0
     assert reconciled.loc[0, "feel"] == 77.0
+
+
+def test_primary_input_qc_masks_decoder_errors() -> None:
+    frame = pd.DataFrame(
+        {
+            "tmpf": [55.0, 999.0],
+            "dwpf": [-301.0, 45.0],
+            "feel_diff": [0.0, 200.0],
+            "alti": [30.0, 50.0],
+        }
+    )
+
+    masked, quality = mask_invalid_primary_observations(frame)
+
+    assert pd.isna(masked.loc[0, "dwpf"])
+    assert pd.isna(masked.loc[1, "tmpf"])
+    assert pd.isna(masked.loc[1, "feel_diff"])
+    assert pd.isna(masked.loc[1, "alti"])
+    assert quality == {
+        "input_tmpf_out_of_bounds": 1,
+        "input_dwpf_out_of_bounds": 1,
+        "input_feel_out_of_bounds": 1,
+        "input_alti_out_of_bounds": 1,
+    }
+
+
+def test_harmonic_model_rejects_unbounded_sparse_station_envelope() -> None:
+    assert harmonic_model_is_plausible("tmpf", (10.0, 2.0, 1.0, 1.0, 0.5, 0.1, 0.2))
+    assert not harmonic_model_is_plausible(
+        "tmpf",
+        (-96.86, 144.23, -73.61, 4.86, -4.30, -0.99, -1.56),
+    )
+    assert not harmonic_model_is_plausible(
+        "alti",
+        (31.16, -1.0, 0.44, -0.01, -0.01, -0.02, 0.02),
+    )
+
+
+def test_primary_pressure_reconciliation_clips_without_changing_provenance() -> None:
+    frame = pd.DataFrame(
+        {
+            "alti": [28.0, 30.0, 31.5],
+            "alti_provenance": [
+                WeatherProvenance.SPATIOTEMPORAL_KRIG,
+                WeatherProvenance.LOCAL_TEMPORAL,
+                WeatherProvenance.SPATIOTEMPORAL_KRIG,
+            ],
+        }
+    )
+
+    reconciled, quality = reconcile_primary_bounds(frame)
+
+    assert reconciled["alti"].tolist() == [28.5, 30.0, 31.2]
+    assert reconciled["alti_provenance"].tolist() == frame["alti_provenance"].tolist()
+    assert quality == {
+        "alti_clipped_low": 1,
+        "alti_clipped_high": 1,
+        "feel_clipped_low": 0,
+        "feel_clipped_high": 0,
+    }
+
+    apparent = pd.DataFrame(
+        {
+            "tmpf": [125.6, 20.0],
+            "feel": [182.39, -120.0],
+            "feel_diff": [56.79, -140.0],
+            "feel_diff_provenance": [
+                WeatherProvenance.LOCAL_TEMPORAL,
+                WeatherProvenance.SPATIOTEMPORAL_KRIG,
+            ],
+        }
+    )
+    bounded, apparent_quality = reconcile_primary_bounds(apparent)
+
+    assert bounded["feel"].tolist() == [180.0, -100.0]
+    assert bounded["feel_diff"].tolist() == pytest.approx([54.4, -120.0])
+    assert bounded["tmpf"].add(bounded["feel_diff"]).tolist() == pytest.approx([180.0, -100.0])
+    assert bounded["feel_diff_provenance"].tolist() == apparent["feel_diff_provenance"].tolist()
+    assert apparent_quality == {
+        "alti_clipped_low": 0,
+        "alti_clipped_high": 0,
+        "feel_clipped_low": 1,
+        "feel_clipped_high": 1,
+    }
 
 
 def test_precipitation_cycle_uses_max_without_future_or_double_counting() -> None:
