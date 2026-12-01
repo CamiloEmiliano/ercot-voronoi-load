@@ -43,3 +43,5 @@ def test_dvc_cutover_has_only_canonical_weather_stages() -> None:
         stages["aggregate_regional_weather"]["cmd"].split()
     )
     assert "data/interim/weather_regional_hourly" in stages["assemble_observed_panel"]["deps"]
+    assert "data/interim/weather_zone_hourly" in stages["assemble_observed_panel"]["deps"]
+    assert "--zone-weather data/interim/weather_zone_hourly" in stages["assemble_observed_panel"]["cmd"]

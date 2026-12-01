@@ -46,4 +46,4 @@ CLI entrypoints are grouped by domain under `scripts/<domain>/`. Reusable contra
 | `load` | `scripts/load/query_ercot_system_demand.py` | Manual / Exploratory | ERCOT Public Reports API (`NP6-235-CD`), `~/.env` | Stdout JSON summary |
 | `load` | `scripts/load/extract_ercot_backcast.py` | Legacy (Non-canonical) | `data/raw/ercot_backcast/` | `data/interim/ercot_backcast/` |
 | `load` | `scripts/load/normalize_ercot_load.py` | Legacy (DVC stage retained) | `data/interim/ercot_backcast/` | `data/interim/load_profile_long/` |
-| `panel` | `scripts/panel/assemble_observed_panel.py` | Active DVC | `load_hourly/`, `weather_regional_hourly/`, `fuel_mix_hourly/` | `data/processed/ercot_hourly_panel/` |
+| `panel` | `scripts/panel/assemble_observed_panel.py` | Active DVC | `load_hourly/`, statewide/zonal weather, `fuel_mix_hourly/` | `data/processed/ercot_hourly_panel/` with zone-named weather columns |

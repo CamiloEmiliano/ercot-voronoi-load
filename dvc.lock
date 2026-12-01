@@ -882,3 +882,48 @@ stages:
       md5: 52e822e92adfe2f00aea71d4101a1e32.dir
       size: 97187979
       nfiles: 1161
+  assemble_observed_panel:
+    cmd: .venv/bin/python scripts/panel/assemble_observed_panel.py --load
+      data/interim/load_hourly --weather data/interim/weather_regional_hourly
+      --zone-weather data/interim/weather_zone_hourly --fuel-mix
+      data/interim/fuel_mix_hourly --output data/processed/ercot_hourly_panel
+      --overwrite
+    deps:
+    - path: data/interim/fuel_mix_hourly
+      hash: md5
+      md5: 364be292c339a85b1ae55aed25ee11b6.dir
+      size: 9962174
+      nfiles: 13
+    - path: data/interim/load_hourly
+      hash: md5
+      md5: 31e77af579fe6d9cf24c5b77ce871673.dir
+      size: 9854333
+      nfiles: 13
+    - path: data/interim/weather_regional_hourly
+      hash: md5
+      md5: 151b8222e69e687a4cab77e31ec1fc9d.dir
+      size: 16241739
+      nfiles: 146
+    - path: data/interim/weather_zone_hourly
+      hash: md5
+      md5: 52e822e92adfe2f00aea71d4101a1e32.dir
+      size: 97187979
+      nfiles: 1161
+    - path: scripts/panel/assemble_observed_panel.py
+      hash: md5
+      md5: 621eb57ec1664774796a5003ce246ed3
+      size: 10491
+    - path: src/bayes_demand_fcst/spatial/__init__.py
+      hash: md5
+      md5: 9091cb2fea472ee4c9e6d1b8eb9acc33
+      size: 1031
+    - path: src/bayes_demand_fcst/spatial/contracts.py
+      hash: md5
+      md5: 6ec438b16df0cfb0edff9d6e238e9b3d
+      size: 5016
+    outs:
+    - path: data/processed/ercot_hourly_panel
+      hash: md5
+      md5: 73e0f1f35e03e1a8c306dabcb1cc756f.dir
+      size: 126863586
+      nfiles: 146

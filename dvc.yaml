@@ -178,12 +178,15 @@ stages:
     - data/interim/weather_regional_hourly
     - data/interim/weather_zone_hourly
   assemble_observed_panel:
-    cmd: .venv/bin/python scripts/panel/assemble_observed_panel.py --load data/interim/load_hourly --weather data/interim/weather_regional_hourly --fuel-mix data/interim/fuel_mix_hourly --output data/processed/ercot_hourly_panel --overwrite
+    cmd: .venv/bin/python scripts/panel/assemble_observed_panel.py --load data/interim/load_hourly --weather data/interim/weather_regional_hourly --zone-weather data/interim/weather_zone_hourly --fuel-mix data/interim/fuel_mix_hourly --output data/processed/ercot_hourly_panel --overwrite
     deps:
     - data/interim/load_hourly
     - data/interim/weather_regional_hourly
+    - data/interim/weather_zone_hourly
     - data/interim/fuel_mix_hourly
     - scripts/panel/assemble_observed_panel.py
+    - src/bayes_demand_fcst/spatial/__init__.py
+    - src/bayes_demand_fcst/spatial/contracts.py
     outs:
     - data/processed/ercot_hourly_panel
   download_ercot_native_load:
