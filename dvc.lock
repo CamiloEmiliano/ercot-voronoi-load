@@ -1,8 +1,8 @@
 schema: '2.0'
 stages:
   download_weather_tx:
-    cmd: mkdir -p data/raw/weather_tx_asos && cd data/raw/weather_tx_asos && 
-      ../../../.venv/bin/python 
+    cmd: mkdir -p data/raw/weather_tx_asos && cd data/raw/weather_tx_asos &&
+      ../../../.venv/bin/python
       ../../../scripts/weather/download_asos_weather_tx.py --execute
     deps:
     - path: scripts/weather/download_asos_weather_tx.py
@@ -16,7 +16,7 @@ stages:
       size: 3485142609
       nfiles: 144
   extract_ercot_map:
-    cmd: cd data/interim/ercot_map && ../../../.venv/bin/python 
+    cmd: cd data/interim/ercot_map && ../../../.venv/bin/python
       ../../../scripts/spatial/extract_ercot_map.py
     deps:
     - path: data/raw/ercot_map/eGRID2023_Subregions.dbf
@@ -45,8 +45,8 @@ stages:
       md5: 54ce6b150e0fecab6cdcf4a24b5f7d50
       size: 33419754
   download_weather_nm:
-    cmd: mkdir -p data/raw/weather_nm_asos && cd data/raw/weather_nm_asos && 
-      ../../../.venv/bin/python 
+    cmd: mkdir -p data/raw/weather_nm_asos && cd data/raw/weather_nm_asos &&
+      ../../../.venv/bin/python
       ../../../scripts/weather/download_asos_weather_nm.py --execute
     deps:
     - path: scripts/weather/download_asos_weather_nm.py
@@ -60,8 +60,8 @@ stages:
       size: 556037602
       nfiles: 144
   download_weather_ok:
-    cmd: mkdir -p data/raw/weather_ok_asos && cd data/raw/weather_ok_asos && 
-      ../../../.venv/bin/python 
+    cmd: mkdir -p data/raw/weather_ok_asos && cd data/raw/weather_ok_asos &&
+      ../../../.venv/bin/python
       ../../../scripts/weather/download_asos_weather_ok.py --execute
     deps:
     - path: scripts/weather/download_asos_weather_ok.py
@@ -75,8 +75,8 @@ stages:
       size: 1086165628
       nfiles: 144
   download_weather_ar:
-    cmd: mkdir -p data/raw/weather_ar_asos && cd data/raw/weather_ar_asos && 
-      ../../../.venv/bin/python 
+    cmd: mkdir -p data/raw/weather_ar_asos && cd data/raw/weather_ar_asos &&
+      ../../../.venv/bin/python
       ../../../scripts/weather/download_asos_weather_ar.py --execute
     deps:
     - path: scripts/weather/download_asos_weather_ar.py
@@ -90,8 +90,8 @@ stages:
       size: 508898639
       nfiles: 144
   download_weather_la:
-    cmd: mkdir -p data/raw/weather_la_asos && cd data/raw/weather_la_asos && 
-      ../../../.venv/bin/python 
+    cmd: mkdir -p data/raw/weather_la_asos && cd data/raw/weather_la_asos &&
+      ../../../.venv/bin/python
       ../../../scripts/weather/download_asos_weather_la.py --execute
     deps:
     - path: scripts/weather/download_asos_weather_la.py
@@ -162,8 +162,8 @@ stages:
       md5: 76ab47605af535ca0c33fa218c8fa6e0
       size: 19185
   build_voronoi_weights:
-    cmd: .venv/bin/python scripts/spatial/build_voronoi_weights.py --stations 
-      data/interim/station_metadata/station_metadata.parquet --boundary 
+    cmd: .venv/bin/python scripts/spatial/build_voronoi_weights.py --stations
+      data/interim/station_metadata/station_metadata.parquet --boundary
       data/interim/ercot_map/ercot_boundary.geojson --weather-zones
       data/interim/spatial_references/ercot_weather_zones.geojson --output
       data/interim/voronoi_weights/voronoi_weights.parquet --zone-output
@@ -196,7 +196,7 @@ stages:
       size: 22444
       nfiles: 3
   normalize_fuel_mix_2025:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2025.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2025.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2025.xlsx
@@ -218,7 +218,7 @@ stages:
       md5: 2bae024895110ce8ce2ccf924861791e
       size: 2955065
   normalize_fuel_mix_2022:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2022.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2022.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2022.xlsx
@@ -240,7 +240,7 @@ stages:
       md5: 3974994e9ccc8b7aec7dbe8c11f05798
       size: 2952041
   normalize_fuel_mix_2015:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2015.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2015.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenByFuel2015.xls
@@ -262,7 +262,7 @@ stages:
       md5: bcb8d2f722fd226ca04d570b4bb9794f
       size: 2510869
   normalize_fuel_mix_2017:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2017.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2017.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2017.xlsx
@@ -284,7 +284,7 @@ stages:
       md5: 599eca81575f935224688412141cd7e1
       size: 2655849
   normalize_fuel_mix_2020:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2020.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2020.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2020.xlsx
@@ -306,7 +306,7 @@ stages:
       md5: c220d47ebd6f96c0acd2d20f89d1ce07
       size: 2688594
   normalize_fuel_mix_2019:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2019.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2019.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2019.xlsx
@@ -328,7 +328,7 @@ stages:
       md5: 2215298f91879d02edf50e479e18364c
       size: 2660732
   normalize_fuel_mix_2018:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2018.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2018.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2018.xlsx
@@ -350,7 +350,7 @@ stages:
       md5: 6585d4db8105fa099a0c8f1944f1c663
       size: 2657213
   normalize_fuel_mix_2024:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2024.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2024.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2024.xlsx
@@ -372,7 +372,7 @@ stages:
       md5: a98224ec7b7611d8184d03af489e82a2
       size: 3003522
   normalize_fuel_mix_2014:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2014.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2014.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenByFuel2014.xls
@@ -394,7 +394,7 @@ stages:
       md5: 995b980662b40f00b5ceffbb81434bd8
       size: 2557758
   normalize_fuel_mix_2016:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2016.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2016.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2016.xlsx
@@ -416,7 +416,7 @@ stages:
       md5: c6cde37a6f2df9a0aa86e438ed847e20
       size: 2642701
   normalize_fuel_mix_2021:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2021.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2021.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2021.xlsx
@@ -438,7 +438,7 @@ stages:
       md5: aaaf67c9336cd66d2b2ef4a17ae81c6d
       size: 2698760
   normalize_fuel_mix_2023:
-    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2023.py 
+    cmd: .venv/bin/python scripts/fuel_mix/normalize_ercot_fuel_mix_2023.py
       --workers 1
     deps:
     - path: data/raw/ercot_fuel_mix/IntGenbyFuel2023.xlsx
@@ -473,7 +473,7 @@ stages:
       size: 14579623
       nfiles: 12
   normalize_ercot_native_load:
-    cmd: .venv/bin/python scripts/load/normalize_ercot_native_load.py 
+    cmd: .venv/bin/python scripts/load/normalize_ercot_native_load.py
       --overwrite
     deps:
     - path: data/raw/ercot_hourly_load
@@ -492,7 +492,7 @@ stages:
       size: 9854333
       nfiles: 13
   aggregate_fuel_mix_hourly:
-    cmd: .venv/bin/python scripts/fuel_mix/aggregate_ercot_fuel_mix_hourly.py 
+    cmd: .venv/bin/python scripts/fuel_mix/aggregate_ercot_fuel_mix_hourly.py
       --overwrite
     deps:
     - path: data/interim/fuel_mix/fuel_mix_2014.parquet
@@ -739,75 +739,6 @@ stages:
       md5: 4cf988517ee0378a08b3c5fb07f4c4d1.dir
       size: 439202315
       nfiles: 146
-  build_weather_station_hourly_v0:
-    cmd: .venv/bin/python scripts/weather/build_weather_station_hourly.py
-      --output data/interim/weather_station_hourly_v0 --overwrite
-    deps:
-    - path: data/interim/station_metadata/station_metadata.parquet
-      hash: md5
-      md5: 64a212d77a4346b5ae21929c40105441
-      size: 15020
-    - path: data/interim/weather_calibration
-      hash: md5
-      md5: 85b2c05cbc9a65e759ca9e1fd85dc3cf.dir
-      size: 82541
-      nfiles: 3
-    - path: data/interim/weather_irregular_clean
-      hash: md5
-      md5: 92610d1ccdd4d2d115f4b3c30dbec877.dir
-      size: 909623833
-      nfiles: 721
-    - path: data/interim/weather_primary_hourly
-      hash: md5
-      md5: 4cf988517ee0378a08b3c5fb07f4c4d1.dir
-      size: 439202315
-      nfiles: 146
-    - path: scripts/weather/build_weather_station_hourly.py
-      hash: md5
-      md5: 64db802880fca629e56ef91d1105fa8b
-      size: 2765
-    - path: src/bayes_demand_fcst/weather/__init__.py
-      hash: md5
-      md5: 000a7c42e29913d38951cab66046faff
-      size: 4423
-    - path: src/bayes_demand_fcst/weather/conditioned.py
-      hash: md5
-      md5: 2a883aa62b88f0338330ba00173625b9
-      size: 10310
-    - path: src/bayes_demand_fcst/weather/conditioned_store.py
-      hash: md5
-      md5: b239421aba6536f1bb0ff812709f0ac0
-      size: 26504
-    - path: src/bayes_demand_fcst/weather/contracts.py
-      hash: md5
-      md5: 9748e82d36af20400045e86ad220712b
-      size: 6154
-    - path: src/bayes_demand_fcst/weather/covariance.py
-      hash: md5
-      md5: 62cf5cf2ac6da665da020ab5b4e5ea0c
-      size: 4386
-    - path: src/bayes_demand_fcst/weather/interpolation.py
-      hash: md5
-      md5: 9e7c4cbf124c17defa7934141dafc360
-      size: 1554
-    - path: src/bayes_demand_fcst/weather/primary.py
-      hash: md5
-      md5: 1e58179f8a278e77cf8d6c00a4de3f56
-      size: 14026
-    - path: src/bayes_demand_fcst/weather/primary_store.py
-      hash: md5
-      md5: 7bd81aeb990a09577c0cd61ec03f9dd3
-      size: 39894
-    - path: src/bayes_demand_fcst/weather/provenance.py
-      hash: md5
-      md5: fe38af4f36c961d10d5a905b36c14e48
-      size: 534
-    outs:
-    - path: data/interim/weather_station_hourly_v0
-      hash: md5
-      md5: 937d6a811e7b4a7d7de708877f0723e7.dir
-      size: 503633148
-      nfiles: 146
   download_spatial_references:
     cmd: .venv/bin/python scripts/spatial/download_spatial_references.py
       --execute --output-dir data/external/spatial_references
@@ -849,35 +780,104 @@ stages:
       md5: 64443c38679a547ead0c7e03ed12e23d.dir
       size: 18054920
       nfiles: 3
-  aggregate_conditioned_weather_v0:
+  build_weather_station_hourly:
+    cmd: .venv/bin/python scripts/weather/build_weather_station_hourly.py
+      --output data/interim/weather_station_hourly --overwrite
+    deps:
+    - path: data/interim/station_metadata/station_metadata.parquet
+      hash: md5
+      md5: 76ab47605af535ca0c33fa218c8fa6e0
+      size: 19185
+    - path: data/interim/weather_calibration
+      hash: md5
+      md5: 85b2c05cbc9a65e759ca9e1fd85dc3cf.dir
+      size: 82541
+      nfiles: 3
+    - path: data/interim/weather_irregular_clean
+      hash: md5
+      md5: 92610d1ccdd4d2d115f4b3c30dbec877.dir
+      size: 909623833
+      nfiles: 721
+    - path: data/interim/weather_primary_hourly
+      hash: md5
+      md5: 4cf988517ee0378a08b3c5fb07f4c4d1.dir
+      size: 439202315
+      nfiles: 146
+    - path: scripts/weather/build_weather_station_hourly.py
+      hash: md5
+      md5: 02f225b733ec6e4b953caad780e44d42
+      size: 2762
+    - path: src/bayes_demand_fcst/weather/__init__.py
+      hash: md5
+      md5: 000a7c42e29913d38951cab66046faff
+      size: 4423
+    - path: src/bayes_demand_fcst/weather/conditioned.py
+      hash: md5
+      md5: 2a883aa62b88f0338330ba00173625b9
+      size: 10310
+    - path: src/bayes_demand_fcst/weather/conditioned_store.py
+      hash: md5
+      md5: b239421aba6536f1bb0ff812709f0ac0
+      size: 26504
+    - path: src/bayes_demand_fcst/weather/contracts.py
+      hash: md5
+      md5: 9748e82d36af20400045e86ad220712b
+      size: 6154
+    - path: src/bayes_demand_fcst/weather/covariance.py
+      hash: md5
+      md5: 62cf5cf2ac6da665da020ab5b4e5ea0c
+      size: 4386
+    - path: src/bayes_demand_fcst/weather/interpolation.py
+      hash: md5
+      md5: 9e7c4cbf124c17defa7934141dafc360
+      size: 1554
+    - path: src/bayes_demand_fcst/weather/primary.py
+      hash: md5
+      md5: 1e58179f8a278e77cf8d6c00a4de3f56
+      size: 14026
+    - path: src/bayes_demand_fcst/weather/primary_store.py
+      hash: md5
+      md5: 7bd81aeb990a09577c0cd61ec03f9dd3
+      size: 39894
+    - path: src/bayes_demand_fcst/weather/provenance.py
+      hash: md5
+      md5: fe38af4f36c961d10d5a905b36c14e48
+      size: 534
+    outs:
+    - path: data/interim/weather_station_hourly
+      hash: md5
+      md5: 937d6a811e7b4a7d7de708877f0723e7.dir
+      size: 503633148
+      nfiles: 146
+  aggregate_regional_weather:
     cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py
-      --weather data/interim/weather_station_hourly_v0 --weights
+      --weather data/interim/weather_station_hourly --weights
       data/interim/voronoi_weights/voronoi_weights.parquet --zone-weights
       data/interim/voronoi_weights/voronoi_weights_by_zone.parquet --output
-      data/interim/weather_regional_hourly_v0 --zone-output
-      data/interim/weather_zone_hourly_v0 --overwrite
+      data/interim/weather_regional_hourly --zone-output
+      data/interim/weather_zone_hourly --overwrite
     deps:
     - path: data/interim/voronoi_weights
       hash: md5
       md5: d914734960ed190a66d6edfe461496d6.dir
       size: 22444
       nfiles: 3
-    - path: data/interim/weather_station_hourly_v0
+    - path: data/interim/weather_station_hourly
       hash: md5
       md5: 937d6a811e7b4a7d7de708877f0723e7.dir
       size: 503633148
       nfiles: 146
     - path: scripts/weather/aggregate_regional_weather.py
       hash: md5
-      md5: 04ab317571f6bd8cfeb75a8481202ace
-      size: 12641
+      md5: 54bea1ac0f2280e3cc976b68f963318b
+      size: 12336
     outs:
-    - path: data/interim/weather_regional_hourly_v0
+    - path: data/interim/weather_regional_hourly
       hash: md5
       md5: 151b8222e69e687a4cab77e31ec1fc9d.dir
       size: 16241739
       nfiles: 146
-    - path: data/interim/weather_zone_hourly_v0
+    - path: data/interim/weather_zone_hourly
       hash: md5
       md5: 52e822e92adfe2f00aea71d4101a1e32.dir
       size: 97187979

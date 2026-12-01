@@ -11,13 +11,12 @@ from typing import Any
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_WEATHER = PROJECT_ROOT / "data/interim/weather_station_hourly_v0"
+DEFAULT_WEATHER = PROJECT_ROOT / "data/interim/weather_station_hourly"
 DEFAULT_WEIGHTS = PROJECT_ROOT / "data/interim/voronoi_weights/voronoi_weights.parquet"
 DEFAULT_ZONE_WEIGHTS = PROJECT_ROOT / "data/interim/voronoi_weights/voronoi_weights_by_zone.parquet"
-DEFAULT_OUTPUT = PROJECT_ROOT / "data/interim/weather_regional_hourly_v0"
-DEFAULT_ZONE_OUTPUT = PROJECT_ROOT / "data/interim/weather_zone_hourly_v0"
-LEGACY_WEATHER_VARIABLES = ("tmpf", "dwpf", "relh", "feel", "p01i", "mslp", "alti", "vsby")
-WEATHER_VARIABLES = (*LEGACY_WEATHER_VARIABLES, "cloud_frac")
+DEFAULT_OUTPUT = PROJECT_ROOT / "data/interim/weather_regional_hourly"
+DEFAULT_ZONE_OUTPUT = PROJECT_ROOT / "data/interim/weather_zone_hourly"
+WEATHER_VARIABLES = ("tmpf", "dwpf", "relh", "feel", "p01i", "mslp", "alti", "vsby", "cloud_frac")
 SPATIOTEMPORAL_PROVENANCE = 3
 
 
@@ -268,7 +267,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--zone-weights", type=Path, default=DEFAULT_ZONE_WEIGHTS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--zone-output", type=Path, default=DEFAULT_ZONE_OUTPUT)
-    parser.add_argument("--legacy", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
     return parser.parse_args()
 
@@ -280,11 +278,7 @@ def main() -> None:
         args.weights,
         args.output,
         overwrite=args.overwrite,
-        variables=LEGACY_WEATHER_VARIABLES if args.legacy else WEATHER_VARIABLES,
     )
-    if args.legacy:
-        print(json.dumps({"regional": regional_report}, indent=2))
-        return
     zonal_report = aggregate_zonal_weather(
         args.weather,
         args.zone_weights,

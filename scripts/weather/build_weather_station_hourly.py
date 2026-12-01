@@ -15,7 +15,7 @@ DEFAULT_CLEAN_DIR = PROJECT_ROOT / "data/interim/weather_irregular_clean"
 DEFAULT_PRIMARY_DIR = PROJECT_ROOT / "data/interim/weather_primary_hourly"
 DEFAULT_CALIBRATION_DIR = PROJECT_ROOT / "data/interim/weather_calibration"
 DEFAULT_STATIONS = PROJECT_ROOT / "data/interim/station_metadata/station_metadata.parquet"
-DEFAULT_OUTPUT = PROJECT_ROOT / "data/interim/weather_station_hourly_v0"
+DEFAULT_OUTPUT = PROJECT_ROOT / "data/interim/weather_station_hourly"
 
 
 def parse_utc_datetime(value: str) -> datetime:
