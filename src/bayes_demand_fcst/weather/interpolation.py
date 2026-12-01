@@ -25,7 +25,7 @@ def prior_shrunk_idw(
         raise ValueError("spatial_length_m must be finite and positive")
     if not math.isfinite(prior_weight) or prior_weight <= 0.0:
         raise ValueError("prior_weight must be finite and strictly positive")
-    if not values:
+    if len(values) == 0:
         return prior_value
 
     value_array = np.asarray(tuple(values), dtype=np.float64)

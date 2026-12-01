@@ -177,7 +177,9 @@ def _parse_target_periods(
     return result
 
 
-def _station_geometry(station_metadata_path: Path) -> tuple[pd.DataFrame, dict[str, float], dict[str, tuple[str, ...]]]:
+def _station_geometry(
+    station_metadata_path: Path,
+) -> tuple[pd.DataFrame, dict[tuple[str, str], float], dict[str, tuple[str, ...]]]:
     stations = pd.read_parquet(station_metadata_path)
     required = {"station_id", "longitude_wgs84", "latitude_wgs84", "elevation_m"}
     missing = sorted(required - set(stations.columns))
@@ -203,7 +205,7 @@ def _station_geometry(station_metadata_path: Path) -> tuple[pd.DataFrame, dict[s
     stations["y_m"] = y_values
     stations = stations.sort_values("station_id", kind="stable").reset_index(drop=True)
 
-    distances: dict[str, float] = {}
+    distances: dict[tuple[str, str], float] = {}
     neighbor_ids: dict[str, tuple[str, ...]] = {}
     coordinates = stations[["x_m", "y_m"]].to_numpy(dtype=np.float64)
     station_ids = stations["station_id"].tolist()
@@ -248,7 +250,7 @@ def _load_solver_configuration(calibration_dir: Path) -> tuple[pd.Timestamp, dic
 def _load_harmonic_models(
     calibration_dir: Path,
     stations: pd.DataFrame,
-    distances: dict[str, float],
+    distances: dict[tuple[str, str], float],
     neighbor_ids: dict[str, tuple[str, ...]],
     variables: Sequence[str],
 ) -> tuple[dict[tuple[str, str], HarmonicDriftModel], dict[str, int]]:
@@ -287,7 +289,10 @@ def _load_harmonic_models(
                 [getattr(row, column) for column in coefficient_columns],
                 dtype=np.float64,
             )
-            if harmonic_model_is_plausible(variable, values):
+            if harmonic_model_is_plausible(
+                variable,
+                tuple(float(value) for value in values),
+            ):
                 available_by_station[str(row.station_id)] = row
             else:
                 rejected_count += 1
@@ -430,8 +435,8 @@ def _kriging_prediction(
 ) -> tuple[float, float, bool]:
     station_geometry = stations.set_index("station_id")[["x_m", "y_m"]]
     target_point = SpaceTimePoint(
-        float(station_geometry.at[station_id, "x_m"]),
-        float(station_geometry.at[station_id, "y_m"]),
+        float(np.asarray(station_geometry.at[station_id, "x_m"], dtype=np.float64).item()),
+        float(np.asarray(station_geometry.at[station_id, "y_m"], dtype=np.float64).item()),
         target.to_pydatetime(),
     )
     candidates: list[SpaceTimeObservation] = []
@@ -551,19 +556,25 @@ def _fill_smooth_variables(
                     )
                     if variable in {"tmpf", "dwpf", "alti"}:
                         value = float(_drift_prediction(models[(str(station_id), variable)], pd.DatetimeIndex([target]))[0])
-                station_frame.iat[position, station_frame.columns.get_loc(variable)] = value
-                station_frame.iat[position, station_frame.columns.get_loc(variance_column)] = max(0.0, variance)
-                station_frame.iat[position, station_frame.columns.get_loc(provenance_column)] = int(
+                row_position = int(position)
+                columns = station_frame.columns.tolist()
+                value_position = columns.index(variable)
+                variance_position = columns.index(variance_column)
+                provenance_position = columns.index(provenance_column)
+                row_index = int(station_frame.index[row_position])
+                station_frame.iat[row_position, value_position] = value
+                station_frame.iat[row_position, variance_position] = max(0.0, variance)
+                station_frame.iat[row_position, provenance_position] = int(
                     WeatherProvenance.SPATIOTEMPORAL_KRIG
                 )
-                station_frame.loc[station_frame.index[position], f"{variable}_used_spatial"] = used_neighbors
+                station_frame.loc[row_index, f"{variable}_used_spatial"] = used_neighbors
         station_frames.append(station_frame)
     return pd.concat(station_frames, ignore_index=True)
 
 
 def _fill_precipitation(
     frame: pd.DataFrame,
-    distances: dict[str, float],
+    distances: dict[tuple[str, str], float],
     neighbors: dict[str, tuple[str, ...]],
     idw_parameters: dict[str, float],
 ) -> pd.DataFrame:
@@ -580,7 +591,9 @@ def _fill_precipitation(
                 key = (target_timestamp, neighbor_id)
                 if key not in values_by_time_station.index:
                     continue
-                values.append(float(values_by_time_station.at[key]))
+                values.append(
+                    float(np.asarray(values_by_time_station.at[key], dtype=np.float64).item())
+                )
                 station_distances.append(distances[(station_id, neighbor_id)])
                 if len(values) >= MAX_PRECIPITATION_NEIGHBORS:
                     break
