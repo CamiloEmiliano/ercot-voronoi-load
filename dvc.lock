@@ -849,3 +849,36 @@ stages:
       md5: 64443c38679a547ead0c7e03ed12e23d.dir
       size: 18054920
       nfiles: 3
+  aggregate_conditioned_weather_v0:
+    cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py
+      --weather data/interim/weather_station_hourly_v0 --weights
+      data/interim/voronoi_weights/voronoi_weights.parquet --zone-weights
+      data/interim/voronoi_weights/voronoi_weights_by_zone.parquet --output
+      data/interim/weather_regional_hourly_v0 --zone-output
+      data/interim/weather_zone_hourly_v0 --overwrite
+    deps:
+    - path: data/interim/voronoi_weights
+      hash: md5
+      md5: d914734960ed190a66d6edfe461496d6.dir
+      size: 22444
+      nfiles: 3
+    - path: data/interim/weather_station_hourly_v0
+      hash: md5
+      md5: 937d6a811e7b4a7d7de708877f0723e7.dir
+      size: 503633148
+      nfiles: 146
+    - path: scripts/weather/aggregate_regional_weather.py
+      hash: md5
+      md5: 04ab317571f6bd8cfeb75a8481202ace
+      size: 12641
+    outs:
+    - path: data/interim/weather_regional_hourly_v0
+      hash: md5
+      md5: 151b8222e69e687a4cab77e31ec1fc9d.dir
+      size: 16241739
+      nfiles: 146
+    - path: data/interim/weather_zone_hourly_v0
+      hash: md5
+      md5: 52e822e92adfe2f00aea71d4101a1e32.dir
+      size: 97187979
+      nfiles: 1161

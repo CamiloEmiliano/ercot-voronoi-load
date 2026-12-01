@@ -180,11 +180,20 @@ stages:
     - src/bayes_demand_fcst/spatial/contracts.py
     outs:
     - data/interim/voronoi_weights
+  aggregate_conditioned_weather_v0:
+    cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py --weather data/interim/weather_station_hourly_v0 --weights data/interim/voronoi_weights/voronoi_weights.parquet --zone-weights data/interim/voronoi_weights/voronoi_weights_by_zone.parquet --output data/interim/weather_regional_hourly_v0 --zone-output data/interim/weather_zone_hourly_v0 --overwrite
+    deps:
+    - data/interim/weather_station_hourly_v0
+    - data/interim/voronoi_weights
+    - scripts/weather/aggregate_regional_weather.py
+    outs:
+    - data/interim/weather_regional_hourly_v0
+    - data/interim/weather_zone_hourly_v0
   aggregate_regional_weather:
-    cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py --weather data/interim/weather_station_hourly --weights data/interim/voronoi_weights/voronoi_weights.parquet --output data/interim/weather_regional_hourly --overwrite
+    cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py --legacy --weather data/interim/weather_station_hourly --weights data/interim/voronoi_weights/voronoi_weights.parquet --output data/interim/weather_regional_hourly --overwrite
     deps:
     - data/interim/weather_station_hourly
-    - data/interim/voronoi_weights/voronoi_weights.parquet
+    - data/interim/voronoi_weights
     - scripts/weather/aggregate_regional_weather.py
     outs:
     - data/interim/weather_regional_hourly
