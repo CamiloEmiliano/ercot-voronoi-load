@@ -8,7 +8,7 @@ STRICT FILENAME & LINKING CONVENTIONS:
 - Padding Rule: If the natural slug is under 40 characters, pad with trailing hyphens ('-').
 - Zero Absolute Paths Invariant: All file, code, test, fixture, and commit references MUST be repository-relative (e.g. `../../<path>` or `<peer_adr>.md`).
   NEVER embed absolute filesystem paths or URI schemes (such as `file:///...`, `/home/...`, `/Users/...`, or drive letters) into ADR documents.
-- Linked Commits Format (`template.md` & `index.md`): Implemented entries MUST display the 7-character git commit hash as link text targeting repository-relative files ([`41f9e61`](../../path/to/file)), keeping `index.md` compact. Use `Pending acceptance` while `PROPOSED`, commit the accepted implementation, then backfill the resulting short commit hash rather than displaying file paths as link text.
+- Linked Commits Format (`template.md` & `index.md`): This field MUST contain only 7-character git commit hashes as link text targeting repository-relative files ([`41f9e61`](../../path/to/file)). Use `—` when no implementation commit exists. Keep descriptions, dependencies, and implementation notes in the ADR body or registry evidence fields, not in `Linked Commits`.
 Example: ADR-00001-record-architecture-decisions-in-repo--.md
 -->
 
@@ -17,7 +17,7 @@ Example: ADR-00001-record-architecture-decisions-in-repo--.md
 - **Date**: YYYY-MM-DD HH:MM UTC
 - **Status**: [PROPOSED | ACCEPTED | SUPERSEDED BY ADR-XXXXX | DEPRECATED]
 - **Target Subsystem**:
-- **Linked Commits**: [`commit-hash`](../../path/to/file.py) (must use repository-relative path)
+- **Linked Commits**: —
 
 ---
 

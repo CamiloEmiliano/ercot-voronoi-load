@@ -7,7 +7,7 @@
 - **Target Subsystem**: Interactive notebook maps, quantitative overlays, linked spatial selection, and reproducible map evidence (`src/bayes_demand_fcst/eda/`, `src/bayes_demand_fcst/spatial/`, `notebooks/`, `reports/eda/`, `tests/`)
 - **Depends On**: [`ADR-00007`](ADR-00007-coastline-and-ercot-weather-zone-layers-.md), [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md)
 - **Informs**: [`ADR-00012`](ADR-00012-read-only-local-mcp-for-eda-evidence----.md), [`ADR-00013`](ADR-00013-agentic-eda-behavior-benchmark----------.md), [`ADR-00014`](ADR-00014-agentic-eda-cartography-and-sft---------.md)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 

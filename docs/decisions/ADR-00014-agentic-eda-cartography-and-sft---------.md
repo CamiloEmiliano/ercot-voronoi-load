@@ -6,7 +6,7 @@
 - **Status**: PROPOSED
 - **Target Subsystem**: Behavior-space dataset cartography, validated adversarial synthetic-data generation, targeted supervised fine-tuning, adapter/model evaluation, and rollback for agentic EDA (`benchmarks/`, `reports/eda/`, model-training artifacts, `tests/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md), [`ADR-00013`](ADR-00013-agentic-eda-behavior-benchmark----------.md)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 

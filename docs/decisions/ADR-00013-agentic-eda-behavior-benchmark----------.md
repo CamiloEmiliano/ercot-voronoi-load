@@ -6,7 +6,7 @@
 - **Status**: PROPOSED
 - **Target Subsystem**: Agentic EDA benchmark scenarios, model evaluation, prompt iteration, and prompt-versus-fine-tuning decision gates (`src/bayes_demand_fcst/eda/`, benchmark assets, `tests/`, `reports/eda/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 

@@ -6,7 +6,7 @@
 - **Status**: PROPOSED
 - **Target Subsystem**: Level 2 read-only agentic investigation sessions, bounded tool selection, stopping criteria, evidence accumulation, and human approval (`src/bayes_demand_fcst/eda/`, `notebooks/`, `reports/eda/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 

@@ -6,7 +6,7 @@
 - **Status**: PROPOSED
 - **Target Subsystem**: Level 3 local read-only MCP service for deterministic project status, contracts, validation results, and accepted EDA evidence (`src/`, `tests/`, notebook-facing adapters, local client configuration)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 

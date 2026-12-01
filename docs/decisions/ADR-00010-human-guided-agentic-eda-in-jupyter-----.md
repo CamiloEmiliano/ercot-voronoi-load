@@ -5,7 +5,7 @@
 - **Date**: 2026-11-29
 - **Status**: PROPOSED
 - **Target Subsystem**: Level 1 agent-assisted exploratory data analysis, deterministic profiling, evidence handoff, and human review (`notebooks/`, `src/bayes_demand_fcst/eda/`, `tests/`, `reports/eda/`)
-- **Linked Commits**: Pending implementation
+- **Linked Commits**: —
 
 ---
 
