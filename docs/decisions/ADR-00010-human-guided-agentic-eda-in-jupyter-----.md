@@ -111,6 +111,23 @@ The run record MUST capture the input reference, relevant code/version informati
 ### F. Progressive Agent Integration
 The notebook MUST support a deterministic-only path. A local Qwen/LangGraph adapter may be added behind an explicit configuration after the deterministic path and schema tests pass, but neither technology is required by this ADR. MCP, multi-agent review, autonomous check execution, persistent memory, and automatic decision promotion are outside Level 1 and require later decisions.
 
+### G. Incremental Delivery Plan
+An initial ADR defines the architectural outcome and acceptance conditions; it does not need to predict implementation staging before prerequisite outcomes and repository constraints are known. This plan is a pre-implementation refinement added after the underlying data pipeline and ADR-00003 through ADR-00009 were settled. It may be reordered or subdivided as evidence emerges without changing the decision, provided the acceptance criteria and invariants remain unchanged. Any change to those criteria requires explicit ADR review.
+
+The following stages define dependency and evidence boundaries, not calendar commitments. Multiple stages may be completed in one focused delivery session, and a stage need not become a separate commit when its evidence is clearer as part of an adjacent slice.
+
+| Stage | Implementation Slice | Exit Evidence and Commit Boundary |
+|---|---|---|
+| 1. Evidence contracts and fixture | Add typed artifact, sampling, finding, agent-response, and human-review contracts under `src/bayes_demand_fcst/eda/`; add one compact deterministic fixture. | Contracts serialize deterministically; fixture coverage and stable finding IDs are tested. |
+| 2. Deterministic profiling | Extract inventory, schema, timestamp, gap, duplicate, missingness, numeric, seasonal, diurnal, correlation, and weather-coverage profiling from the notebook into reusable read-only functions. | Focused tests pass and evidence generation works without a model, network, DVC reproduction, or processed panel. |
+| 3. Registered follow-up checks | Add the initial allowlisted check registry with typed parameters, allowed-artifact declarations, finite sampling, resource bounds, deterministic output schemas, and interpretation limits. | Unknown checks, invalid parameters, and unallowed artifacts fail closed. |
+| 4. Reproducible run records | Persist `evidence.json`, `agent_response.json`, `human_review.json`, and figures under `reports/eda/<run_id>/`; record approve, reject, and defer dispositions. | Tests verify stable run identity, finding references, sampling metadata, and human decisions outside notebook state. |
+| 5. Agent handoff validation | Add schema validation for facts, hypotheses, risks, proposed registered checks, and stop rationale; provide a deterministic or manual handoff path for offline acceptance. | Invalid or unsupported model output is rejected, and every accepted fact resolves to a deterministic finding ID. |
+| 6. Notebook integration | Refactor `notebooks/01_agentic_eda.ipynb` to orchestrate package code, standard plots, validated handoff, and human review for both the fixture and a real repository artifact. | Notebook completes the full fixture path and one real-artifact path without mutating authoritative data. |
+| 7. Acceptance closeout | Run focused and full validation, confirm Pylance remains clean, verify no mutating operations are reachable, update implementation evidence, and mark the ADR accepted. | All acceptance criteria in Section 5 are demonstrated and linked from the ADR index. |
+
+A Qwen/LangGraph adapter may follow Stage 5 behind explicit configuration, but it is an optional, separately committed enhancement and MUST NOT gate Stages 6–7 or ADR-00010 acceptance. The adapter MUST call only the registered read-only checks and preserve the human-approval boundary.
+
 ## 5. Acceptance Criteria
 This ADR may be accepted when all of the following are demonstrated:
 

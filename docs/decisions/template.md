@@ -9,6 +9,7 @@ STRICT FILENAME & LINKING CONVENTIONS:
 - Zero Absolute Paths Invariant: All file, code, test, fixture, and commit references MUST be repository-relative (e.g. `../../<path>` or `<peer_adr>.md`).
   NEVER embed absolute filesystem paths or URI schemes (such as `file:///...`, `/home/...`, `/Users/...`, or drive letters) into ADR documents.
 - Linked Commits Format (`template.md` & `index.md`): This field MUST contain only 7-character git commit hashes as link text targeting repository-relative files ([`41f9e61`](../../path/to/file)). Use `—` when no implementation commit exists. Keep descriptions, dependencies, and implementation notes in the ADR body or registry evidence fields, not in `Linked Commits`.
+- Incremental Delivery Guidance: Do not invent implementation stages when the ADR is first proposed merely to make the plan look complete. Add or refine a delivery section only when prerequisite ADR outcomes, existing artifacts, and implementation constraints are known well enough to define evidence-backed boundaries. Refining stages does not amend the architectural decision unless acceptance criteria or invariants change.
 Example: ADR-00001-record-architecture-decisions-in-repo--.md
 -->
 
