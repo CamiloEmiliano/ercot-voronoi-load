@@ -73,6 +73,84 @@ def test_boundary_geometry_is_required_to_be_wgs84(tmp_path):
         raise AssertionError("Expected a non-WGS84 boundary to fail")
 
 
+def test_build_voronoi_weights_writes_statewide_and_zone_partitions(tmp_path):
+    stations_path, boundary_path = _write_inputs(tmp_path)
+    zones_path = tmp_path / "zones.geojson"
+    zones = []
+    zone_names = ("coast", "east", "fwest", "north", "ncent", "south", "scent", "west")
+    for position, zone_name in enumerate(zone_names):
+        left = -101.0 + position * 0.25
+        zones.append(
+            {
+                "type": "Feature",
+                "properties": {"weather_zone": zone_name},
+                "geometry": mapping(box(left, 29.0, left + 0.25, 31.0)),
+            }
+        )
+    zones_path.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "crs": "EPSG:4326",
+                "features": zones,
+            }
+        ),
+        encoding="utf-8",
+    )
+    zone_output = tmp_path / "weights_by_zone.parquet"
+
+    statewide = build_voronoi_weights.build_voronoi_weights(
+        stations_path,
+        boundary_path,
+        tmp_path / "weights.parquet",
+        weather_zones_path=zones_path,
+        zone_output_path=zone_output,
+    )
+    zonal = pd.read_parquet(zone_output)
+
+    assert statewide["area_weight"].sum() == pytest.approx(1.0)
+    assert set(zonal["scope"]) == set(zone_names)
+    assert zonal.groupby("scope")["area_weight"].sum().eq(1.0).all() or (
+        zonal.groupby("scope")["area_weight"].sum().sub(1.0).abs().max() <= 1e-9
+    )
+    assert (zonal["cell_area_m2"] > 0.0).all()
+    assert zonal["configuration_id"].nunique() == 1
+    assert statewide["configuration_id"].iloc[0] == zonal["configuration_id"].iloc[0]
+    quality = json.loads(zone_output.parent.joinpath("quality_report.json").read_text(encoding="utf-8"))
+    assert quality["accepted"] is True
+    assert set(quality["zone_area_weight_sums"]) == set(zone_names)
+
+
+def test_build_voronoi_weights_rejects_incomplete_zone_layer(tmp_path):
+    stations_path, boundary_path = _write_inputs(tmp_path)
+    zones_path = tmp_path / "zones.geojson"
+    zones_path.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "crs": "EPSG:4326",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"weather_zone": "coast"},
+                        "geometry": mapping(box(-101.0, 29.0, -99.0, 31.0)),
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="missing canonical weather zones"):
+        build_voronoi_weights.build_voronoi_weights(
+            stations_path,
+            boundary_path,
+            tmp_path / "weights.parquet",
+            weather_zones_path=zones_path,
+            zone_output_path=tmp_path / "weights_by_zone.parquet",
+        )
+
+
 def test_build_voronoi_weights_retains_coincident_station_aliases(tmp_path):
     stations_path, boundary_path = _write_inputs(tmp_path)
     stations = pd.read_parquet(stations_path)

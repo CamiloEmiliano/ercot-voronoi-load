@@ -171,13 +171,15 @@ stages:
     outs:
     - data/interim/weather_station_hourly
   build_voronoi_weights:
-    cmd: .venv/bin/python scripts/spatial/build_voronoi_weights.py --stations data/interim/station_metadata/station_metadata.parquet --boundary data/interim/ercot_map/ercot_boundary.geojson --output data/interim/voronoi_weights/voronoi_weights.parquet
+    cmd: .venv/bin/python scripts/spatial/build_voronoi_weights.py --stations data/interim/station_metadata/station_metadata.parquet --boundary data/interim/ercot_map/ercot_boundary.geojson --weather-zones data/interim/spatial_references/ercot_weather_zones.geojson --output data/interim/voronoi_weights/voronoi_weights.parquet --zone-output data/interim/voronoi_weights/voronoi_weights_by_zone.parquet
     deps:
     - data/interim/station_metadata/station_metadata.parquet
     - data/interim/ercot_map/ercot_boundary.geojson
+    - data/interim/spatial_references/ercot_weather_zones.geojson
     - scripts/spatial/build_voronoi_weights.py
+    - src/bayes_demand_fcst/spatial/contracts.py
     outs:
-    - data/interim/voronoi_weights/voronoi_weights.parquet
+    - data/interim/voronoi_weights
   aggregate_regional_weather:
     cmd: .venv/bin/python scripts/weather/aggregate_regional_weather.py --weather data/interim/weather_station_hourly --weights data/interim/voronoi_weights/voronoi_weights.parquet --output data/interim/weather_regional_hourly --overwrite
     deps:
