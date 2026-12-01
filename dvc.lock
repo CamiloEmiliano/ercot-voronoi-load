@@ -710,3 +710,72 @@ stages:
       md5: 4cf988517ee0378a08b3c5fb07f4c4d1.dir
       size: 439202315
       nfiles: 146
+  build_weather_station_hourly_v0:
+    cmd: .venv/bin/python scripts/weather/build_weather_station_hourly.py
+      --output data/interim/weather_station_hourly_v0 --overwrite
+    deps:
+    - path: data/interim/station_metadata/station_metadata.parquet
+      hash: md5
+      md5: 64a212d77a4346b5ae21929c40105441
+      size: 15020
+    - path: data/interim/weather_calibration
+      hash: md5
+      md5: 85b2c05cbc9a65e759ca9e1fd85dc3cf.dir
+      size: 82541
+      nfiles: 3
+    - path: data/interim/weather_irregular_clean
+      hash: md5
+      md5: 92610d1ccdd4d2d115f4b3c30dbec877.dir
+      size: 909623833
+      nfiles: 721
+    - path: data/interim/weather_primary_hourly
+      hash: md5
+      md5: 4cf988517ee0378a08b3c5fb07f4c4d1.dir
+      size: 439202315
+      nfiles: 146
+    - path: scripts/weather/build_weather_station_hourly.py
+      hash: md5
+      md5: 64db802880fca629e56ef91d1105fa8b
+      size: 2765
+    - path: src/bayes_demand_fcst/weather/__init__.py
+      hash: md5
+      md5: 000a7c42e29913d38951cab66046faff
+      size: 4423
+    - path: src/bayes_demand_fcst/weather/conditioned.py
+      hash: md5
+      md5: 2a883aa62b88f0338330ba00173625b9
+      size: 10310
+    - path: src/bayes_demand_fcst/weather/conditioned_store.py
+      hash: md5
+      md5: b239421aba6536f1bb0ff812709f0ac0
+      size: 26504
+    - path: src/bayes_demand_fcst/weather/contracts.py
+      hash: md5
+      md5: 9748e82d36af20400045e86ad220712b
+      size: 6154
+    - path: src/bayes_demand_fcst/weather/covariance.py
+      hash: md5
+      md5: 62cf5cf2ac6da665da020ab5b4e5ea0c
+      size: 4386
+    - path: src/bayes_demand_fcst/weather/interpolation.py
+      hash: md5
+      md5: 9e7c4cbf124c17defa7934141dafc360
+      size: 1554
+    - path: src/bayes_demand_fcst/weather/primary.py
+      hash: md5
+      md5: 1e58179f8a278e77cf8d6c00a4de3f56
+      size: 14026
+    - path: src/bayes_demand_fcst/weather/primary_store.py
+      hash: md5
+      md5: 7bd81aeb990a09577c0cd61ec03f9dd3
+      size: 39894
+    - path: src/bayes_demand_fcst/weather/provenance.py
+      hash: md5
+      md5: fe38af4f36c961d10d5a905b36c14e48
+      size: 534
+    outs:
+    - path: data/interim/weather_station_hourly_v0
+      hash: md5
+      md5: 937d6a811e7b4a7d7de708877f0723e7.dir
+      size: 503633148
+      nfiles: 146

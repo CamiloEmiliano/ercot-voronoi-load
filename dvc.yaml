@@ -120,6 +120,25 @@ stages:
     - src/bayes_demand_fcst/weather/space_time.py
     outs:
     - data/interim/weather_primary_hourly
+  build_weather_station_hourly_v0:
+    cmd: .venv/bin/python scripts/weather/build_weather_station_hourly.py --output data/interim/weather_station_hourly_v0 --overwrite
+    deps:
+    - data/interim/weather_irregular_clean
+    - data/interim/weather_primary_hourly
+    - data/interim/weather_calibration
+    - data/interim/station_metadata/station_metadata.parquet
+    - scripts/weather/build_weather_station_hourly.py
+    - src/bayes_demand_fcst/weather/__init__.py
+    - src/bayes_demand_fcst/weather/conditioned.py
+    - src/bayes_demand_fcst/weather/conditioned_store.py
+    - src/bayes_demand_fcst/weather/contracts.py
+    - src/bayes_demand_fcst/weather/primary.py
+    - src/bayes_demand_fcst/weather/primary_store.py
+    - src/bayes_demand_fcst/weather/interpolation.py
+    - src/bayes_demand_fcst/weather/covariance.py
+    - src/bayes_demand_fcst/weather/provenance.py
+    outs:
+    - data/interim/weather_station_hourly_v0
   normalize_asos_weather:
     cmd: mkdir -p data/interim/weather_station_hourly && .venv/bin/python scripts/weather/normalize_asos_weather.py --output data/interim/weather_station_hourly --overwrite
     deps:
