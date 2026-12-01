@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00008
 - **Filename**: `ADR-00008-weather-imputation-dag-and-anti-leakage-.md`
 - **Date**: 2026-11-19 04:05 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: End-to-end weather imputation orchestration, cross-group dependency DAG, and forecast-origin leakage boundaries (`src/bayes_demand_fcst/`, `scripts/weather/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`eef03cd`](../../src/bayes_demand_fcst/weather/causality.py), [`e42b6b9`](../../src/bayes_demand_fcst/weather/calibration_store.py), [`a572255`](../../src/bayes_demand_fcst/weather/primary_store.py), [`a778718`](../../src/bayes_demand_fcst/weather/conditioned_store.py), [`362b9b6`](../../dvc.yaml), [`d8c1a16`](../../scripts/panel/assemble_observed_panel.py)
 
 ---
 

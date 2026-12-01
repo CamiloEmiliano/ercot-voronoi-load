@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00006
 - **Filename**: `ADR-00006-cloud-fraction-kriging-group-d-sky-cover.md`
 - **Date**: 2026-11-18 02:50 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: ASOS sky-cover encoding (`skyc1`, `cloud_frac`), ceiling handling (`skyl1`), and regional weather schema (`src/bayes_demand_fcst/`, `scripts/weather/`, `tests/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`6ecce53`](../../src/bayes_demand_fcst/weather/clean_store.py), [`a778718`](../../src/bayes_demand_fcst/weather/conditioned.py), [`769c32e`](../../dvc.lock), [`1ffd06f`](../../scripts/weather/aggregate_regional_weather.py)
 
 ---
 

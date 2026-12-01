@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00005
 - **Filename**: `ADR-00005-bounded-interpolation-group-c-precip-vis.md`
 - **Date**: 2026-11-18 02:45 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: ASOS precipitation (`p01i`) and visibility (`vsby`) alignment and reconstruction (`src/bayes_demand_fcst/`, `scripts/weather/`, `tests/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`6ecce53`](../../src/bayes_demand_fcst/weather/clean_store.py), [`a572255`](../../src/bayes_demand_fcst/weather/primary_store.py), [`a778718`](../../src/bayes_demand_fcst/weather/conditioned.py), [`769c32e`](../../dvc.lock)
 
 ---
 

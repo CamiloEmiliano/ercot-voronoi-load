@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00007
 - **Filename**: `ADR-00007-coastline-and-ercot-weather-zone-layers-.md`
 - **Date**: 2026-11-18 17:25 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: Spatial geometry, station metadata covariates, and Voronoi aggregation weights (`data/external/`, `src/bayes_demand_fcst/`, `scripts/spatial/`, `scripts/weather/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`de3abbe`](../../scripts/spatial/extract_spatial_references.py), [`0a014dc`](../../scripts/spatial/build_voronoi_weights.py), [`1ffd06f`](../../scripts/weather/aggregate_regional_weather.py)
 
 ---
 

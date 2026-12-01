@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00009
 - **Filename**: `ADR-00009-incremental-weather-imputation-delivery-.md`
 - **Date**: 2026-11-19 07:14 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: Incremental implementation, test gates, DVC stage delivery, and package layout for the weather imputation system (`src/bayes_demand_fcst/`, `scripts/weather/`, `scripts/spatial/`, `tests/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`eef03cd`](../../src/bayes_demand_fcst/schema.py), [`6ecce53`](../../src/bayes_demand_fcst/weather/clean_store.py), [`e42b6b9`](../../src/bayes_demand_fcst/weather/calibration.py), [`a572255`](../../src/bayes_demand_fcst/weather/primary_store.py), [`a778718`](../../src/bayes_demand_fcst/weather/conditioned_store.py), [`362b9b6`](../../dvc.yaml), [`d8c1a16`](../../scripts/panel/assemble_observed_panel.py)
 
 ---
 

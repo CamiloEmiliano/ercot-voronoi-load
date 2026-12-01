@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00004
 - **Filename**: `ADR-00004-spatiotemporal-kriging-group-b-pressure-.md`
 - **Date**: 2026-11-17 23:35 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: ASOS barometric pressure alignment and reconstruction (`src/bayes_demand_fcst/`, `scripts/weather/`, `tests/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`e42b6b9`](../../src/bayes_demand_fcst/weather/calibration.py), [`a778718`](../../src/bayes_demand_fcst/weather/conditioned.py), [`769c32e`](../../dvc.lock), [`1ffd06f`](../../scripts/weather/aggregate_regional_weather.py)
 
 ---
 

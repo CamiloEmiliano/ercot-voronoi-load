@@ -3,9 +3,10 @@
 - **ADR ID**: ADR-00003
 - **Filename**: `ADR-00003-spatiotemporal-kriging-group-a-weather--.md`
 - **Date**: 2026-11-17 22:50 UTC
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-01 UTC
 - **Target Subsystem**: ASOS weather alignment and thermodynamic reconstruction (`src/bayes_demand_fcst/`, `scripts/weather/`, `tests/`, `dvc.yaml`)
-- **Linked Commits**: Pending acceptance
+- **Linked Commits**: [`a572255`](../../src/bayes_demand_fcst/weather/primary.py), [`df19e27`](../../dvc.lock), [`362b9b6`](../../dvc.yaml), [`d8c1a16`](../../scripts/panel/assemble_observed_panel.py)
 
 ---
 
