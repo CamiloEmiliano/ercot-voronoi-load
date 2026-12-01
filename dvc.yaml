@@ -39,6 +39,21 @@ stages:
     - scripts/weather/download_asos_weather_la.py
     outs:
     - data/raw/weather_la_asos
+  download_spatial_references:
+    cmd: .venv/bin/python scripts/spatial/download_spatial_references.py --execute --output-dir data/external/spatial_references
+    deps:
+    - scripts/spatial/download_spatial_references.py
+    outs:
+    - data/external/spatial_references
+  extract_spatial_references:
+    cmd: .venv/bin/python scripts/spatial/extract_spatial_references.py --output data/interim/spatial_references
+    deps:
+    - data/external/spatial_references
+    - data/interim/ercot_map/ercot_boundary.geojson
+    - scripts/spatial/extract_spatial_references.py
+    - src/bayes_demand_fcst/spatial/contracts.py
+    outs:
+    - data/interim/spatial_references
   extract_ercot_map:
     cmd: cd data/interim/ercot_map && ../../../.venv/bin/python ../../../scripts/spatial/extract_ercot_map.py
     deps:
@@ -58,14 +73,18 @@ stages:
     outs:
     - data/interim/load_profile_long
   build_station_metadata:
-    cmd: mkdir -p data/interim/station_metadata && cd data/interim/station_metadata && ../../../.venv/bin/python ../../../scripts/spatial/build_station_metadata.py
+    cmd: .venv/bin/python scripts/spatial/build_station_metadata.py --coastline data/interim/spatial_references/gulf_coastline.geojson --weather-zones data/interim/spatial_references/ercot_weather_zones.geojson --output data/interim/station_metadata/station_metadata.parquet
     deps:
     - data/raw/weather_tx_asos
     - data/raw/weather_nm_asos
     - data/raw/weather_ok_asos
     - data/raw/weather_ar_asos
     - data/raw/weather_la_asos
+    - data/interim/spatial_references
     - scripts/spatial/build_station_metadata.py
+    - src/bayes_demand_fcst/spatial/contracts.py
+    - src/bayes_demand_fcst/spatial/interfaces.py
+    - src/bayes_demand_fcst/spatial/providers.py
     outs:
     - data/interim/station_metadata/station_metadata.parquet
   build_weather_irregular_clean:

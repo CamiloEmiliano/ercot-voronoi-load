@@ -17,6 +17,10 @@ from bayes_demand_fcst.spatial.interfaces import (
     WeatherZoneAssigner,
     enrich_station_spatial_record,
 )
+from bayes_demand_fcst.spatial.providers import (
+    GeoJsonCoastlineProvider,
+    GeoJsonWeatherZoneAssigner,
+)
 
 __all__ = [
     "EPSG_METRIC",
@@ -26,6 +30,8 @@ __all__ = [
     "AreaWeight",
     "AreaWeightProvider",
     "CoastlineDistanceProvider",
+    "GeoJsonCoastlineProvider",
+    "GeoJsonWeatherZoneAssigner",
     "SpatialCrsContract",
     "StationSpatialRecord",
     "WeatherZone",

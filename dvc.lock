@@ -105,10 +105,16 @@ stages:
       size: 614209290
       nfiles: 144
   build_station_metadata:
-    cmd: mkdir -p data/interim/station_metadata && cd 
-      data/interim/station_metadata && ../../../.venv/bin/python 
-      ../../../scripts/spatial/build_station_metadata.py
+    cmd: .venv/bin/python scripts/spatial/build_station_metadata.py --coastline
+      data/interim/spatial_references/gulf_coastline.geojson --weather-zones
+      data/interim/spatial_references/ercot_weather_zones.geojson --output
+      data/interim/station_metadata/station_metadata.parquet
     deps:
+    - path: data/interim/spatial_references
+      hash: md5
+      md5: 64443c38679a547ead0c7e03ed12e23d.dir
+      size: 18054920
+      nfiles: 3
     - path: data/raw/weather_ar_asos
       hash: md5
       md5: d146f90d2cc9e09f6b7ff736392abe67.dir
@@ -136,13 +142,25 @@ stages:
       nfiles: 144
     - path: scripts/spatial/build_station_metadata.py
       hash: md5
-      md5: e59a2cb9f23a7adf5600599d550ca8b0
-      size: 4380
+      md5: deade399661e02e8dfa1368c953fd34c
+      size: 5749
+    - path: src/bayes_demand_fcst/spatial/contracts.py
+      hash: md5
+      md5: 6ec438b16df0cfb0edff9d6e238e9b3d
+      size: 5016
+    - path: src/bayes_demand_fcst/spatial/interfaces.py
+      hash: md5
+      md5: 351498dc92580530df85d5fdb1079c79
+      size: 1283
+    - path: src/bayes_demand_fcst/spatial/providers.py
+      hash: md5
+      md5: 939a4176f5d2b62f34713f115312fe2c
+      size: 5602
     outs:
     - path: data/interim/station_metadata/station_metadata.parquet
       hash: md5
-      md5: 64a212d77a4346b5ae21929c40105441
-      size: 15020
+      md5: 76ab47605af535ca0c33fa218c8fa6e0
+      size: 19185
   build_voronoi_weights:
     cmd: .venv/bin/python scripts/spatial/build_voronoi_weights.py --stations 
       data/interim/station_metadata/station_metadata.parquet --boundary 
@@ -779,3 +797,44 @@ stages:
       md5: 937d6a811e7b4a7d7de708877f0723e7.dir
       size: 503633148
       nfiles: 146
+  download_spatial_references:
+    cmd: .venv/bin/python scripts/spatial/download_spatial_references.py
+      --execute --output-dir data/external/spatial_references
+    deps:
+    - path: scripts/spatial/download_spatial_references.py
+      hash: md5
+      md5: 6a7d8c9c7d6f295a8ada7fb5b8e41baf
+      size: 2530
+    outs:
+    - path: data/external/spatial_references
+      hash: md5
+      md5: cb453226f95535e8ed8e006bf9961499.dir
+      size: 3887510
+      nfiles: 3
+  extract_spatial_references:
+    cmd: .venv/bin/python scripts/spatial/extract_spatial_references.py --output
+      data/interim/spatial_references
+    deps:
+    - path: data/external/spatial_references
+      hash: md5
+      md5: cb453226f95535e8ed8e006bf9961499.dir
+      size: 3887510
+      nfiles: 3
+    - path: data/interim/ercot_map/ercot_boundary.geojson
+      hash: md5
+      md5: 54ce6b150e0fecab6cdcf4a24b5f7d50
+      size: 33419754
+    - path: scripts/spatial/extract_spatial_references.py
+      hash: md5
+      md5: 39d38f4e1eaccce58407289a87ddf46a
+      size: 11055
+    - path: src/bayes_demand_fcst/spatial/contracts.py
+      hash: md5
+      md5: 6ec438b16df0cfb0edff9d6e238e9b3d
+      size: 5016
+    outs:
+    - path: data/interim/spatial_references
+      hash: md5
+      md5: 64443c38679a547ead0c7e03ed12e23d.dir
+      size: 18054920
+      nfiles: 3
