@@ -206,6 +206,41 @@ class ProfileBundle(JsonContract):
 
 
 @dataclass(frozen=True, slots=True)
+class CheckRequest(JsonContract):
+    """A bounded request against one registered read-only EDA check."""
+
+    check_id: str
+    artifact_id: str
+    parameters: dict[str, JSONValue]
+    finding_ids: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.check_id, "check_id")
+        _require_nonempty(self.artifact_id, "artifact_id")
+        _json_safe(self.parameters)
+        _validate_finding_ids(self.finding_ids)
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult(JsonContract):
+    """Deterministic result and interpretation limits from a registered check."""
+
+    check_id: str
+    artifact: ArtifactReference
+    sampling: SamplingMetadata
+    finding: Finding
+    can_support: str
+    cannot_support: str
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.check_id, "check_id")
+        _require_nonempty(self.can_support, "can_support")
+        _require_nonempty(self.cannot_support, "cannot_support")
+        if self.finding.artifact_id != self.artifact.artifact_id:
+            raise ValueError("CheckResult finding must reference the result artifact")
+
+
+@dataclass(frozen=True, slots=True)
 class AgentFact(JsonContract):
     statement: str
     finding_ids: tuple[str, ...]
