@@ -12,10 +12,12 @@ from .contracts import (
     HumanDisposition,
     HumanReview,
     JsonContract,
+    ProfileBundle,
     ProposedFollowUp,
     SamplingMetadata,
     make_finding_id,
 )
+from .profiling import profile_frame, profile_parquet_artifact
 
 __all__ = [
     "AgentFact",
@@ -29,7 +31,10 @@ __all__ = [
     "HumanDisposition",
     "HumanReview",
     "JsonContract",
+    "ProfileBundle",
     "ProposedFollowUp",
     "SamplingMetadata",
     "make_finding_id",
+    "profile_frame",
+    "profile_parquet_artifact",
 ]

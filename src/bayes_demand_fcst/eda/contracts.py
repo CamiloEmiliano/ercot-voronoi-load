@@ -186,6 +186,26 @@ class Finding(JsonContract):
 
 
 @dataclass(frozen=True, slots=True)
+class ProfileBundle(JsonContract):
+    """Artifact identity, sampling metadata, and deterministic EDA findings."""
+
+    artifact: ArtifactReference
+    sampling: SamplingMetadata
+    findings: tuple[Finding, ...]
+
+    def __post_init__(self) -> None:
+        if not self.findings:
+            raise ValueError("ProfileBundle findings cannot be empty")
+        if any(finding.artifact_id != self.artifact.artifact_id for finding in self.findings):
+            raise ValueError("ProfileBundle findings must reference the bundled artifact")
+        finding_ids = [finding.finding_id for finding in self.findings]
+        if len(set(finding_ids)) != len(finding_ids):
+            raise ValueError("ProfileBundle findings contain duplicate finding IDs")
+        if self.sampling.available_rows != self.artifact.row_count and self.artifact.row_count is not None:
+            raise ValueError("ProfileBundle sampling row count must match artifact row count")
+
+
+@dataclass(frozen=True, slots=True)
 class AgentFact(JsonContract):
     statement: str
     finding_ids: tuple[str, ...]
