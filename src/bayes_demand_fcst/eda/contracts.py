@@ -8,6 +8,7 @@ from enum import StrEnum
 import hashlib
 import json
 import math
+from pathlib import Path
 import re
 from typing import Any, TypeAlias, cast
 
@@ -183,6 +184,24 @@ class Finding(JsonContract):
         expected_id = make_finding_id(self.artifact_id, self.analysis_id, self.value)
         if self.finding_id != expected_id:
             raise ValueError("finding_id does not match the deterministic evidence inputs")
+
+
+@dataclass(frozen=True, slots=True)
+class FigureReference(JsonContract):
+    """A persisted figure copied into one EDA run record."""
+
+    path: str
+    caption: str
+    sha256: str
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.path, "path")
+        _require_nonempty(self.caption, "caption")
+        path = Path(self.path)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("figure path must stay within the run directory")
+        if re.fullmatch(r"[0-9a-f]{64}", self.sha256) is None:
+            raise ValueError("sha256 must be a lowercase hexadecimal SHA-256 digest")
 
 
 @dataclass(frozen=True, slots=True)

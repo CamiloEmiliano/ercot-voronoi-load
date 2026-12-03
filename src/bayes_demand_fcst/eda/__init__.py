@@ -8,6 +8,7 @@ from .contracts import (
     ArtifactReference,
     CheckRequest,
     CheckResult,
+    FigureReference,
     Finding,
     FindingKind,
     HumanDecision,
@@ -21,6 +22,14 @@ from .contracts import (
 )
 from .checks import execute_registered_check, list_registered_checks
 from .profiling import profile_frame, profile_parquet_artifact
+from .records import (
+    load_run_record,
+    make_run_id,
+    register_figure,
+    save_agent_response,
+    save_evidence_record,
+    save_human_review,
+)
 
 __all__ = [
     "AgentFact",
@@ -30,6 +39,7 @@ __all__ = [
     "ArtifactReference",
     "CheckRequest",
     "CheckResult",
+    "FigureReference",
     "Finding",
     "FindingKind",
     "HumanDecision",
@@ -41,7 +51,13 @@ __all__ = [
     "SamplingMetadata",
     "execute_registered_check",
     "list_registered_checks",
+    "load_run_record",
     "make_finding_id",
+    "make_run_id",
     "profile_frame",
     "profile_parquet_artifact",
+    "register_figure",
+    "save_agent_response",
+    "save_evidence_record",
+    "save_human_review",
 ]
