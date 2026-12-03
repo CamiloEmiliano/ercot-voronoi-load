@@ -23,6 +23,7 @@ from .contracts import (
 )
 from .checks import execute_registered_check, list_registered_checks
 from .handoff import build_handoff_context, validate_agent_handoff
+from .notebook import NotebookRunResult, run_notebook_workflow
 from .profiling import profile_frame, profile_parquet_artifact
 from .records import (
     load_run_record,
@@ -49,6 +50,7 @@ __all__ = [
     "HumanDisposition",
     "HumanReview",
     "JsonContract",
+    "NotebookRunResult",
     "ProfileBundle",
     "ProposedFollowUp",
     "SamplingMetadata",
@@ -61,6 +63,7 @@ __all__ = [
     "profile_frame",
     "profile_parquet_artifact",
     "register_figure",
+    "run_notebook_workflow",
     "save_agent_response",
     "save_evidence_record",
     "save_human_review",
