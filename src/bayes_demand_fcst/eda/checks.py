@@ -351,12 +351,8 @@ def list_registered_checks() -> tuple[RegisteredCheck, ...]:
     return REGISTERED_CHECKS
 
 
-def execute_registered_check(
-    request: CheckRequest,
-    *,
-    project_root: Path,
-) -> CheckResult:
-    """Validate and execute one allowlisted check against a registered artifact."""
+def validate_registered_request(request: CheckRequest) -> RegisteredCheck:
+    """Validate a proposed check without resolving or reading an artifact."""
     by_id = {check.check_id: check for check in REGISTERED_CHECKS}
     check = by_id.get(request.check_id)
     if check is None:
@@ -366,6 +362,16 @@ def execute_registered_check(
             f"artifact_id {request.artifact_id!r} is not allowed for check {request.check_id!r}"
         )
     _validate_parameters(check, request.parameters)
+    return check
+
+
+def execute_registered_check(
+    request: CheckRequest,
+    *,
+    project_root: Path,
+) -> CheckResult:
+    """Validate and execute one allowlisted check against a registered artifact."""
+    check = validate_registered_request(request)
     path, files = _resolve_artifact(project_root, request.artifact_id)
     frame, artifact, sampling = _load_bounded(
         path,

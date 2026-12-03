@@ -11,6 +11,7 @@ from .contracts import (
     FigureReference,
     Finding,
     FindingKind,
+    HandoffContext,
     HumanDecision,
     HumanDisposition,
     HumanReview,
@@ -21,6 +22,7 @@ from .contracts import (
     make_finding_id,
 )
 from .checks import execute_registered_check, list_registered_checks
+from .handoff import build_handoff_context, validate_agent_handoff
 from .profiling import profile_frame, profile_parquet_artifact
 from .records import (
     load_run_record,
@@ -42,6 +44,7 @@ __all__ = [
     "FigureReference",
     "Finding",
     "FindingKind",
+    "HandoffContext",
     "HumanDecision",
     "HumanDisposition",
     "HumanReview",
@@ -49,6 +52,7 @@ __all__ = [
     "ProfileBundle",
     "ProposedFollowUp",
     "SamplingMetadata",
+    "build_handoff_context",
     "execute_registered_check",
     "list_registered_checks",
     "load_run_record",
@@ -60,4 +64,5 @@ __all__ = [
     "save_agent_response",
     "save_evidence_record",
     "save_human_review",
+    "validate_agent_handoff",
 ]

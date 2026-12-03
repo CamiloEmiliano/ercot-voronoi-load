@@ -260,6 +260,28 @@ class CheckResult(JsonContract):
 
 
 @dataclass(frozen=True, slots=True)
+class HandoffContext(JsonContract):
+    """Compact deterministic context supplied to any agent provider."""
+
+    run_id: str
+    artifact_id: str
+    artifact: dict[str, JSONValue]
+    sampling: dict[str, JSONValue]
+    findings: tuple[Finding, ...]
+    allowed_checks: tuple[dict[str, JSONValue], ...]
+    response_fields: tuple[str, ...]
+    guardrails: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.run_id, "run_id")
+        _require_nonempty(self.artifact_id, "artifact_id")
+        if not self.findings:
+            raise ValueError("HandoffContext findings cannot be empty")
+        if any(finding.artifact_id != self.artifact_id for finding in self.findings):
+            raise ValueError("HandoffContext findings must reference the context artifact")
+
+
+@dataclass(frozen=True, slots=True)
 class AgentFact(JsonContract):
     statement: str
     finding_ids: tuple[str, ...]
