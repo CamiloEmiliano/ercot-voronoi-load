@@ -140,7 +140,12 @@ def _recover_dewpoint_fahrenheit(tmpf: pd.Series, relh: pd.Series) -> pd.Series:
     with np.errstate(divide="ignore", invalid="ignore"):
         gamma = np.log(relh / 100.0) + magnus_a * temperature_c / (magnus_b + temperature_c)
         dewpoint_c = magnus_b * gamma / (magnus_a - gamma)
-    return (dewpoint_c * 9.0 / 5.0 + 32.0).where(mask).astype("float64")
+    dewpoint_f = pd.Series(
+        dewpoint_c * 9.0 / 5.0 + 32.0,
+        index=tmpf.index,
+        dtype="float64",
+    )
+    return dewpoint_f.where(mask).astype("float64")
 
 
 def _consistent_non_null_value(values: pd.Series, column: str) -> Any:
@@ -433,10 +438,12 @@ def find_weather_source_files(
 
 
 def _observation_keys(frame: pd.DataFrame) -> set[tuple[str, str]]:
+    observed_at = pd.to_datetime(frame["observed_at_utc"], utc=True, errors="raise")
+    isoformat_values = observed_at.dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     return set(
         zip(
             frame["station_id"].astype(str),
-            frame["observed_at_utc"].map(lambda value: pd.Timestamp(value).isoformat()),
+            isoformat_values,
             strict=True,
         )
     )

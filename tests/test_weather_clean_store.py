@@ -140,7 +140,9 @@ def test_build_weather_irregular_clean_isolates_raw_and_reports_contract(tmp_pat
     assert len(parquet_files) == 2
     assert len(combined) == 3
     assert combined.columns.tolist() == list(weather_irregular_clean_schema.required_columns)
-    assert str(combined["observed_at_utc"].dtype.tz) == "UTC"
+    observed_dtype = combined["observed_at_utc"].dtype
+    assert isinstance(observed_dtype, pd.DatetimeTZDtype)
+    assert str(observed_dtype.tz) == "UTC"
     provenance_columns = [column for column in combined.columns if column.endswith("_provenance")]
     assert all(str(combined[column].dtype) == "uint8" for column in provenance_columns)
     assert not combined.duplicated(["station_id", "observed_at_utc"]).any()

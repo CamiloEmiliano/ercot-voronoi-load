@@ -71,7 +71,8 @@ def test_build_weather_calibration_persists_frozen_fits_and_solver_config(tmp_pa
     assert coefficients.loc[0, "station_id"] == "AAA"
     assert coefficients.loc[0, "variable"] == "tmpf"
     assert coefficients.loc[0, "sample_count"] == 16
-    assert pd.Timestamp(coefficients.loc[0, "train_end_utc"]) == pd.Timestamp(DEFAULT_TRAIN_END_UTC)
+    observed_train_end = pd.to_datetime(coefficients["train_end_utc"], utc=True).iloc[0]
+    assert observed_train_end == pd.Timestamp(DEFAULT_TRAIN_END_UTC)
     assert report == persisted_report
     assert report["accepted"] is True
     assert report["row_count_scanned"] == 17

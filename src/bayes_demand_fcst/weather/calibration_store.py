@@ -67,8 +67,9 @@ def _validate_variables(variables: Sequence[str]) -> tuple[str, ...]:
 
 
 def _require_utc_series(series: pd.Series) -> pd.Series:
-    timestamps = pd.to_datetime(series, errors="raise")
-    if not hasattr(timestamps.dtype, "tz") or str(timestamps.dtype.tz) != "UTC":
+    timestamps = pd.to_datetime(series, utc=True, errors="raise")
+    timestamp_dtype = timestamps.dtype
+    if not isinstance(timestamp_dtype, pd.DatetimeTZDtype) or str(timestamp_dtype.tz) != "UTC":
         raise ValueError("Clean-store observed_at_utc must already be timezone-aware UTC")
     return timestamps
 

@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 import pyarrow.parquet as pq
@@ -17,6 +17,7 @@ from .contracts import (
     CheckResult,
     Finding,
     FindingKind,
+    JSONValue,
     SamplingMetadata,
 )
 
@@ -195,7 +196,10 @@ def _load_bounded(
 def _inspect_timestamp_gaps(frame: pd.DataFrame, request: CheckRequest) -> Finding:
     if "timestamp_utc" not in frame.columns:
         raise ValueError("inspect_timestamp_gaps requires timestamp_utc")
-    max_gap_hours = int(request.parameters["max_gap_hours"])
+    max_gap_value = request.parameters["max_gap_hours"]
+    if not isinstance(max_gap_value, int) or isinstance(max_gap_value, bool):
+        raise ValueError("max_gap_hours must be integer")
+    max_gap_hours = max_gap_value
     parsed = pd.to_datetime(frame["timestamp_utc"], utc=True, errors="coerce")
     valid = parsed.dropna().drop_duplicates().sort_values().tolist()
     over_max = []
@@ -241,8 +245,8 @@ def _summarize_load_by_hour(frame: pd.DataFrame, request: CheckRequest) -> Findi
         }
     ).dropna()
     grouped = work.groupby(work["timestamp_utc"].dt.hour)["value"]
-    summary = {
-        str(int(hour)): {
+    summary: dict[str, dict[str, JSONValue]] = {
+        str(hour): {
             "count": int(stats["count"]),
             "mean": float(stats["mean"]),
             "median": float(stats["50%"]),
@@ -256,17 +260,26 @@ def _summarize_load_by_hour(frame: pd.DataFrame, request: CheckRequest) -> Findi
         artifact_id=request.artifact_id,
         analysis_id="registered_load_hour_v1",
         summary="Bounded UTC hour-of-day summary for the registered load value column.",
-        value={"value_column": value_column, "hourly_summary": summary},
+        value={
+            "value_column": value_column,
+            "hourly_summary": cast(dict[str, JSONValue], summary),
+        },
     )
 
 
 def _summarize_temperature_bands(frame: pd.DataFrame, request: CheckRequest) -> Finding:
-    value_column = str(request.parameters["value_column"])
-    band_width = int(request.parameters["band_width_f"])
+    value_column_value = request.parameters["value_column"]
+    if not isinstance(value_column_value, str):
+        raise ValueError("value_column must be string")
+    value_column = value_column_value
+    band_width_value = request.parameters["band_width_f"]
+    if not isinstance(band_width_value, int) or isinstance(band_width_value, bool):
+        raise ValueError("band_width_f must be integer")
+    band_width = band_width_value
     if value_column not in frame.columns:
         raise ValueError(f"summarize_temperature_bands is missing column: {value_column}")
-    values = pd.to_numeric(frame[value_column], errors="coerce").dropna()
-    finite = values[values.map(lambda item: float("-inf") < float(item) < float("inf"))]
+    values = pd.to_numeric(frame[value_column], errors="coerce").astype("float64")
+    finite = values[values.ne(float("-inf")) & values.ne(float("inf"))].dropna()
     bands = (finite // band_width) * band_width
     summary = []
     for lower_bound, grouped in finite.groupby(bands):

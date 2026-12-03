@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -85,21 +85,36 @@ def normalize_chunk(chunk: pd.DataFrame, state_code: str, source_file: str) -> t
     normalized["source_file"] = source_file
     normalized = normalized.loc[:, OUTPUT_COLUMNS]
 
-    duplicate_keys = normalized.duplicated(["station_id", "timestamp_utc"], keep=False)
-    duplicate_rows = normalized.loc[duplicate_keys]
+    duplicated_helper = cast(Any, normalized.duplicated)
+    duplicate_keys = cast(
+        pd.Series,
+        duplicated_helper(["station_id", "timestamp_utc"], keep=False),
+    )
+    duplicate_rows = cast(pd.DataFrame, normalized.loc[duplicate_keys])
     if not duplicate_rows.empty:
         quality["duplicate_station_hours"] += int(len(duplicate_rows))
         value_columns = [column for column in OUTPUT_COLUMNS if column not in {"source_file"}]
-        conflicting = duplicate_rows.groupby(["station_id", "timestamp_utc"], dropna=False)[value_columns].nunique(
-            dropna=False
-        ).gt(1).any(axis=1)
-        if conflicting.any():
-            stations = conflicting[conflicting].index.tolist()[:5]
+        duplicate_values = cast(
+            pd.DataFrame,
+            duplicate_rows.groupby(["station_id", "timestamp_utc"], dropna=False)[value_columns].nunique(
+                dropna=False
+            ),
+        )
+        conflicting = cast(pd.Series, duplicate_values.gt(1).any(axis="columns"))
+        conflict_mask = conflicting.fillna(False).to_numpy(dtype=bool)
+        if bool(conflict_mask.any()):
+            stations = conflicting.index.to_list()
+            stations = [station for station, has_conflict in zip(stations, conflict_mask, strict=True) if has_conflict][:5]
             raise ValueError(f"Conflicting duplicate ASOS station-hours: {stations}")
-        normalized = normalized.drop_duplicates(["station_id", "timestamp_utc"], keep="first")
-        quality["identical_duplicate_station_hours_collapsed"] += int(len(duplicate_rows) - len(normalized.loc[duplicate_keys]))
+        drop_duplicates_helper = cast(Any, normalized.drop_duplicates)
+        deduplicated = cast(
+            pd.DataFrame,
+            drop_duplicates_helper(["station_id", "timestamp_utc"], keep="first"),
+        )
+        quality["identical_duplicate_station_hours_collapsed"] += int(len(normalized) - len(deduplicated))
+        normalized = deduplicated
 
-    return normalized, dict(quality)
+    return cast(pd.DataFrame, normalized), dict(quality)
 
 
 def _write_partitions(frame: pd.DataFrame, output_dir: Path, state_code: str, source_stem: str, chunk_number: int) -> int:

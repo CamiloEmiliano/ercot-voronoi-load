@@ -22,9 +22,12 @@ def parse_utc_datetime(value: str) -> datetime:
     if normalized.endswith("Z"):
         normalized = f"{normalized[:-1]}+00:00"
     parsed = datetime.fromisoformat(normalized)
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
+    if parsed.tzinfo is None:
         raise argparse.ArgumentTypeError("timestamp must include a UTC offset")
-    if parsed.utcoffset().total_seconds() != 0.0:
+    offset = parsed.utcoffset()
+    if offset is None:
+        raise argparse.ArgumentTypeError("timestamp must include a UTC offset")
+    if offset.total_seconds() != 0.0:
         raise argparse.ArgumentTypeError("timestamp must be in UTC")
     return parsed
 

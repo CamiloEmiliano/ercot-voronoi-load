@@ -36,7 +36,8 @@ class KrigingResult:
 def _solve_spd(matrix: NDArray[np.float64], right_hand_side: NDArray[np.float64]) -> NDArray[np.float64]:
     lower = np.linalg.cholesky(matrix)
     forward = np.linalg.solve(lower, right_hand_side)
-    return np.linalg.solve(lower.T, forward)
+    solution = np.linalg.solve(lower.T, forward)
+    return np.asarray(solution, dtype=np.float64)
 
 
 def _prepare(

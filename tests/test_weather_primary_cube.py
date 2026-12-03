@@ -150,7 +150,7 @@ def test_group_a_reconciliation_enforces_saturation_and_humidity() -> None:
     reconciled = reconcile_group_a(frame)
 
     assert reconciled.loc[0, "dwpf"] == 80.0
-    assert 0.0 <= reconciled.loc[0, "relh"] <= 100.0
+    assert reconciled["relh"].between(0.0, 100.0).all()
     assert reconciled.loc[0, "feel"] == 77.0
 
 

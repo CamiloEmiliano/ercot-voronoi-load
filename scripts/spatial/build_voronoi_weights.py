@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 import numpy as np
@@ -33,7 +33,7 @@ def _voronoi_finite_polygons_2d(voronoi: Voronoi, radius: float) -> list[list[in
         raise ValueError("Voronoi reconstruction requires two-dimensional points")
 
     center = voronoi.points.mean(axis=0)
-    ridge_map: dict[int, list[tuple[int, int]]] = {}
+    ridge_map: dict[int, list[tuple[int, int, int]]] = {}
     for (point_a, point_b), (vertex_a, vertex_b) in zip(voronoi.ridge_points, voronoi.ridge_vertices):
         ridge_map.setdefault(point_a, []).append((point_b, vertex_a, vertex_b))
         ridge_map.setdefault(point_b, []).append((point_a, vertex_a, vertex_b))
@@ -156,7 +156,9 @@ def _zone_weight_records(
         if not abs(total - 1.0) <= UNIT_SUM_TOLERANCE:
             raise ValueError(f"Voronoi weights do not sum to one for {zone.value}: {total}")
         scope_weights["configuration_area_sum_m2"] = zone_area
-        records.extend(scope_weights.to_dict("records"))
+        records.extend(
+            cast(list[dict[str, Any]], scope_weights.to_dict("records"))
+        )
     return pd.DataFrame(records)
 
 
@@ -190,7 +192,14 @@ def build_voronoi_weights(
         if weather_zones_path is not None
         else None
     )
-    points = [Point(float(row.longitude_wgs84), float(row.latitude_wgs84)) for row in stations.itertuples()]
+    points = [
+        Point(float(longitude), float(latitude))
+        for longitude, latitude in zip(
+            stations["longitude_wgs84"].tolist(),
+            stations["latitude_wgs84"].tolist(),
+            strict=True,
+        )
+    ]
     projected_points = [transform(project, point) for point in points]
     coordinates = [[point.x, point.y] for point in projected_points]
     coordinate_columns = ["longitude_wgs84", "latitude_wgs84"]
@@ -202,7 +211,14 @@ def build_voronoi_weights(
             station_aliases=("station_aliases", lambda values: ",".join(sorted(values))),
         )
     )
-    points = [Point(float(row.longitude_wgs84), float(row.latitude_wgs84)) for row in stations.itertuples()]
+    points = [
+        Point(float(longitude), float(latitude))
+        for longitude, latitude in zip(
+            stations["longitude_wgs84"].tolist(),
+            stations["latitude_wgs84"].tolist(),
+            strict=True,
+        )
+    ]
     projected_points = [transform(project, point) for point in points]
     coordinates = [[point.x, point.y] for point in projected_points]
     voronoi = Voronoi(coordinates)

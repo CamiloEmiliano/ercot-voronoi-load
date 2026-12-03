@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
-from typing import Any
+from typing import Any, cast
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
@@ -89,14 +89,20 @@ def _coastline_features(archive_path: Path, work_dir: Path) -> list[dict[str, An
     reader = shapefile.Reader(str(source))
     features: list[dict[str, Any]] = []
     for shape_record in reader.iterShapeRecords():
-        geometry = shape(shape_record.shape.__geo_interface__).intersection(clip)
+        source_shape = shape_record.shape
+        source_record = shape_record.record
+        if source_shape is None:
+            continue
+        geo_interface = cast(Any, source_shape.__geo_interface__)
+        geometry = shape(cast(dict[str, Any], geo_interface)).intersection(clip)
         if geometry.is_empty:
             continue
+        properties = dict(source_record.as_dict()) if source_record is not None else {}
         features.append(
             {
                 "type": "Feature",
-                "properties": dict(shape_record.record.as_dict()),
-                "geometry": geometry.__geo_interface__,
+                "properties": properties,
+                "geometry": cast(dict[str, Any], geometry.__geo_interface__),
             }
         )
     if not features:

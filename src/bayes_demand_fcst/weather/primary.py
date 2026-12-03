@@ -145,8 +145,12 @@ def reconcile_group_a(frame: pd.DataFrame) -> pd.DataFrame:
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         temperature_gamma = magnus_a * temperature_c / (magnus_b + temperature_c)
         dewpoint_gamma = magnus_a * dewpoint_c / (magnus_b + dewpoint_c)
-        relative_humidity = 100.0 * np.exp(dewpoint_gamma - temperature_gamma)
-    reconciled["relh"] = relative_humidity.where(valid_pair).clip(lower=0.0, upper=100.0)
+        relative_humidity_values = pd.Series(
+            100.0 * np.exp(dewpoint_gamma - temperature_gamma),
+            index=reconciled.index,
+            dtype="float64",
+        )
+    reconciled["relh"] = relative_humidity_values.where(valid_pair).clip(lower=0.0, upper=100.0)
     reconciled["feel"] = reconciled["tmpf"] + reconciled["feel_diff"]
     return reconciled
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import random
 import re
 import tempfile
-from typing import Any
+from typing import Any, cast
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
@@ -256,7 +256,9 @@ def normalize_native_load_frame(raw: pd.DataFrame, year: int, source_file: str) 
         raise AssertionError(f"{source_file}: expected 25 local-date rows on fall-back {fall_date}, got {fall_count}")
 
     zone_cols = [c for c in VALUE_COLUMNS if c != "load_mw"]
-    zone_diff = (frame[zone_cols].sum(axis=1) - frame["load_mw"]).abs()
+    zone_frame = cast(pd.DataFrame, frame.loc[:, zone_cols])
+    zone_sum = cast(pd.Series, zone_frame.sum(axis="columns"))
+    zone_diff = (zone_sum - frame["load_mw"]).abs()
     report = {
         "year": year,
         "source_file": source_file,
@@ -264,14 +266,14 @@ def normalize_native_load_frame(raw: pd.DataFrame, year: int, source_file: str) 
         "timestamp_min_utc": frame["timestamp_utc"].min().isoformat(),
         "timestamp_max_utc": frame["timestamp_utc"].max().isoformat(),
         "nan_load_rows": int(frame["load_mw"].isna().sum()),
-        "nan_total_cells": int(frame[list(VALUE_COLUMNS)].isna().sum().sum()),
+        "nan_total_cells": int(cast(pd.Series, frame[list(VALUE_COLUMNS)].isna().sum()).sum()),
         "max_zone_sum_diff_mw": float(zone_diff.max(skipna=True)),
         "spring_forward_date": spring_date.isoformat(),
         "spring_forward_rows": spring_count,
         "fall_back_date": fall_date.isoformat(),
         "fall_back_rows": fall_count,
     }
-    return frame, report
+    return cast(pd.DataFrame, frame), report
 
 
 def audit_native_load_parquet(

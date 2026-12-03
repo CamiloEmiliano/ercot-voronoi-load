@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, cast
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pandas as pd
@@ -15,7 +16,7 @@ from scripts.spatial.extract_spatial_references import build_spatial_reference_l
 
 def _write_coastline_zip(path: Path, tmp_path: Path) -> None:
     source = tmp_path / "ne_10m_coastline.shp"
-    with shapefile.Writer(str(source), shapeType=shapefile.POLYLINE) as writer:
+    with cast(Any, shapefile.Writer(str(source), shapeType=shapefile.POLYLINE)) as writer:
         writer.field("featurecla", "C")
         writer.line([[[-100.0, 20.0], [-100.0, 35.0]]])
         writer.record("Coastline")
@@ -50,6 +51,7 @@ def _write_zones(path: Path) -> None:
 def _write_workbook(path: Path) -> None:
     workbook = Workbook()
     sheet = workbook.active
+    assert sheet is not None
     sheet.title = "ZipToZone"
     for row in range(1, 5):
         sheet.append((None,) * 5)
