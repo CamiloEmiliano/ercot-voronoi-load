@@ -3,16 +3,17 @@
 - **ADR ID**: ADR-00010
 - **Filename**: `ADR-00010-human-guided-agentic-eda-in-jupyter-----.md`
 - **Date**: 2026-11-29
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-03 UTC
 - **Target Subsystem**: Level 1 agent-assisted exploratory data analysis, deterministic profiling, evidence handoff, and human review (`notebooks/`, `src/bayes_demand_fcst/eda/`, `tests/`, `reports/eda/`)
-- **Linked Commits**: —
+- **Linked Commits**: [`13c4cc8`](../../src/bayes_demand_fcst/eda/contracts.py), [`002d4b5`](../../src/bayes_demand_fcst/eda/profiling.py), [`f7faf61`](../../src/bayes_demand_fcst/eda/checks.py), [`c14f344`](../../src/bayes_demand_fcst/eda/records.py), [`66d7a62`](../../src/bayes_demand_fcst/eda/handoff.py), [`85c6eb6`](../../notebooks/01_agentic_eda.ipynb)
 
 ---
 
 ## 1. Context & Problem Statement
-The repository has a planned [agentic EDA workflow](../planning/EDA_AGENT_PLAN.md) and an initial notebook at [`notebooks/01_agentic_eda.ipynb`](../../notebooks/01_agentic_eda.ipynb). The project goal is to demonstrate agentic tooling in a data-science workflow without making a model, network service, or final processed panel a prerequisite for analysis.
+The repository has an [agentic EDA workflow plan](../planning/EDA_AGENT_PLAN.md) and a completed Level 1 notebook at [`notebooks/01_agentic_eda.ipynb`](../../notebooks/01_agentic_eda.ipynb). The project goal is to demonstrate agentic tooling in a data-science workflow without making a model or network service a prerequisite for analysis, while remaining usable before the final processed panel is available.
 
-The current final panel is not yet part of the accepted weather cutover, and unrestricted EDA agents can create scientific or operational risks: opaque data mutation, unsupported causal claims, future-data use, unbounded compute, and conclusions that cannot be traced to deterministic evidence.
+The weather pipeline and canonical panel are now accepted under ADR-00003 through ADR-00009, but unrestricted EDA agents still create scientific or operational risks: opaque data mutation, unsupported causal claims, future-data use, unbounded compute, and conclusions that cannot be traced to deterministic evidence.
 
 A bounded first level is needed before LangGraph, MCP, persistent agent memory, or autonomous analysis. This decision specifies only that first level: an agent-assisted notebook in which Python computes evidence and the human explicitly controls model use and any follow-up work.
 
@@ -97,16 +98,21 @@ The Level 1 implementation MUST NOT:
 - persist a model proposal as an accepted project decision.
 
 ### E. Reproducible Review Records
-Each Level 1 run MUST save compact artifacts under `reports/eda/<run_id>/`, including:
+Each Level 1 run MUST save compact artifacts under `reports/eda/<run_id>/`. A deterministic-only run writes:
 
 ```text
 evidence.json
-agent_response.json
-human_review.json
 figures/
 ```
 
-The run record MUST capture the input reference, relevant code/version information, sampling rule, finding IDs, allowed-check catalog, agent response, and human decision. Large outputs and generated figures MUST remain outside the notebook body where practical.
+A run with agent interpretation and human review additionally writes:
+
+```text
+agent_response.json
+human_review.json
+```
+
+The run record MUST capture the input reference, relevant code/version information, sampling rule, finding IDs, allowed-check catalog, and any agent response or human decision. Large outputs and generated figures MUST remain outside the notebook body where practical.
 
 ### F. Progressive Agent Integration
 The notebook MUST support a deterministic-only path. A local Qwen/LangGraph adapter may be added behind an explicit configuration after the deterministic path and schema tests pass, but neither technology is required by this ADR. MCP, multi-agent review, autonomous check execution, persistent memory, and automatic decision promotion are outside Level 1 and require later decisions.
@@ -127,6 +133,10 @@ The following stages define dependency and evidence boundaries, not calendar com
 | 7. Acceptance closeout | Run focused and full validation, confirm Pylance remains clean, verify no mutating operations are reachable, update implementation evidence, and mark the ADR accepted. | All acceptance criteria in Section 5 are demonstrated and linked from the ADR index. |
 
 A Qwen/LangGraph adapter may follow Stage 5 behind explicit configuration, but it is an optional, separately committed enhancement and MUST NOT gate Stages 6–7 or ADR-00010 acceptance. The adapter MUST call only the registered read-only checks and preserve the human-approval boundary.
+
+### H. Acceptance Record
+
+ADR-00010 was accepted on 2026-12-03 after all seven delivery stages completed. Evidence includes typed, serializable contracts and a deterministic fixture; seven profiler findings with stable IDs; three registered bounded checks; restart-safe evidence, response, review, and figure persistence; provider-independent handoff validation; fixture and real-panel notebook workflow tests; no model or network dependency; and no authoritative-data mutation. The focused EDA suite passed, Pylance reported no errors on the EDA package/notebook/test slice, notebook outputs remained cleared, and the full repository suite passed 230 tests with 10 existing multiprocessing deprecation warnings.
 
 ## 5. Acceptance Criteria
 This ADR may be accepted when all of the following are demonstrated:
@@ -152,6 +162,6 @@ This ADR may be accepted when all of the following are demonstrated:
 - **Human Approval Is a Boundary, Not a Prompt Hint**: consequential actions remain outside the Level 1 tool registry rather than relying only on natural-language instructions.
 
 ## 7. Consequences & Downstream Impact
-- **Positive / Guarantees**: provides a small, demonstrable agentic-data-science workflow; keeps deterministic and model-generated claims separable; gives the project reusable EDA tests and report contracts; permits useful exploration before Gate 5 produces the final panel.
+- **Positive / Guarantees**: provides a small, demonstrable agentic-data-science workflow; keeps deterministic and model-generated claims separable; gives the project reusable EDA tests and report contracts; supports both the small fixture and accepted canonical panel without requiring the panel as a prerequisite.
 - **Negative / Trade-offs**: the first level requires explicit human clicks between proposal and execution, so it will be slower than a fully autonomous loop; compact evidence may omit detail that a model could request from unrestricted data; the fixed check registry must expand deliberately as new EDA questions become common.
 - **Deferred**: LangGraph orchestration, local Qwen integration, MCP exposure, multi-agent critique, automatic plot selection, and autonomous stopping criteria are intentionally left to subsequent decisions after Level 1 is demonstrated.

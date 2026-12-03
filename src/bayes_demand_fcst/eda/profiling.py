@@ -125,8 +125,8 @@ def _distribution_finding(frame: pd.DataFrame, artifact_id: str) -> Finding:
     numeric = frame.select_dtypes(include="number")
     columns: dict[str, dict[str, float | int | None]] = {}
     for column in numeric.columns:
-        values = pd.to_numeric(numeric[column], errors="coerce").dropna()
-        finite = values[values.map(lambda item: float("-inf") < float(item) < float("inf"))]
+        values = pd.to_numeric(numeric[column], errors="coerce").astype("float64")
+        finite = values[values.ne(float("-inf")) & values.ne(float("inf"))].dropna()
         if finite.empty:
             columns[str(column)] = {
                 "count": 0,
@@ -175,7 +175,7 @@ def _seasonality_finding(frame: pd.DataFrame, artifact_id: str) -> Finding:
         if not work.empty:
             hourly = work.groupby(work["timestamp_utc"].dt.hour)["load_mw"].mean()
             monthly = work.groupby(work["timestamp_utc"].dt.strftime("%Y-%m"))["load_mw"].mean()
-            hourly_means = {str(int(hour)): float(mean) for hour, mean in hourly.items()}
+            hourly_means = {str(hour): float(mean) for hour, mean in hourly.items()}
             monthly_means = {str(period): float(mean) for period, mean in monthly.items()}
     return _make_finding(
         kind=FindingKind.SEASONALITY,
