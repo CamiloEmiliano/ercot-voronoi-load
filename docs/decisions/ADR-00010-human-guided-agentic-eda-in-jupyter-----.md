@@ -6,7 +6,7 @@
 - **Status**: ACCEPTED
 - **Accepted**: 2026-12-03 UTC
 - **Target Subsystem**: Level 1 agent-assisted exploratory data analysis, deterministic profiling, evidence handoff, and human review (`notebooks/`, `src/bayes_demand_fcst/eda/`, `tests/`, `reports/eda/`)
-- **Linked Commits**: [`13c4cc8`](../../src/bayes_demand_fcst/eda/contracts.py), [`002d4b5`](../../src/bayes_demand_fcst/eda/profiling.py), [`f7faf61`](../../src/bayes_demand_fcst/eda/checks.py), [`c14f344`](../../src/bayes_demand_fcst/eda/records.py), [`66d7a62`](../../src/bayes_demand_fcst/eda/handoff.py), [`85c6eb6`](../../notebooks/01_agentic_eda.ipynb)
+- **Linked Commits**: [`13c4cc8`](../../src/bayes_demand_fcst/eda/contracts.py), [`002d4b5`](../../src/bayes_demand_fcst/eda/profiling.py), [`f7faf61`](../../src/bayes_demand_fcst/eda/checks.py), [`c14f344`](../../src/bayes_demand_fcst/eda/records.py), [`66d7a62`](../../src/bayes_demand_fcst/eda/handoff.py), [`85c6eb6`](../../notebooks/01_agentic_eda.ipynb), [`b29b7ab`](../../src/bayes_demand_fcst/eda/notebook.py)
 
 ---
 
@@ -136,7 +136,7 @@ A Qwen/LangGraph adapter may follow Stage 5 behind explicit configuration, but i
 
 ### H. Acceptance Record
 
-ADR-00010 was accepted on 2026-12-03 after all seven delivery stages completed. Evidence includes typed, serializable contracts and a deterministic fixture; seven profiler findings with stable IDs; three registered bounded checks; restart-safe evidence, response, review, and figure persistence; provider-independent handoff validation; fixture and real-panel notebook workflow tests; no model or network dependency; and no authoritative-data mutation. The focused EDA suite passed, Pylance reported no errors on the EDA package/notebook/test slice, notebook outputs remained cleared, and the full repository suite passed 230 tests with 10 existing multiprocessing deprecation warnings.
+ADR-00010 was accepted on 2026-12-03 after all seven delivery stages completed. Evidence includes typed, serializable contracts and a deterministic fixture; seven profiler findings with stable IDs; three registered bounded checks; restart-safe evidence, response, review, and figure persistence; provider-independent handoff validation; a human-readable `summary.md`, agent-ready `handoff_request.md`, file-based `agent_payload.json`, and readable `agent_review.md`; fixture and real-panel notebook workflow tests; no model or network dependency; and no authoritative-data mutation. The focused EDA suite passes, Pylance reports no errors on the EDA package/notebook/test slice, and notebook outputs remain uncommitted. The final full repository suite passed 233 tests with 10 existing multiprocessing deprecation warnings.
 
 ## 5. Acceptance Criteria
 This ADR may be accepted when all of the following are demonstrated:
