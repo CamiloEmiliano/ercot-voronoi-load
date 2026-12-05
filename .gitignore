@@ -32,6 +32,11 @@ data/raw/ercot_map/*
 # Graphify codebase analysis artifacts
 graphify-out/
 
+# Generated reports and figures
+/reports/*
+!/reports/figures/
+!/reports/figures/.gitkeep
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
