@@ -23,6 +23,18 @@ from .contracts import (
 )
 from .checks import execute_registered_check, list_registered_checks
 from .handoff import build_handoff_context, validate_agent_handoff
+from .investigation_adapter import (
+    DeterministicInvestigationPlanner,
+    InvestigationAction,
+    InvestigationActionKind,
+    InvestigationAdapterError,
+    InvestigationPlanner,
+    InvestigationStateSlice,
+    build_state_slice,
+    parse_investigation_action,
+    run_deterministic_fixture_investigation,
+    validate_investigation_action,
+)
 from .notebook import NotebookRunResult, run_notebook_workflow
 from .profiling import profile_frame, profile_parquet_artifact
 from .progress_policy import (
@@ -84,6 +96,11 @@ __all__ = [
     "FindingKind",
     "HandoffContext",
     "HumanDecision",
+    "InvestigationAction",
+    "InvestigationActionKind",
+    "InvestigationAdapterError",
+    "InvestigationPlanner",
+    "InvestigationStateSlice",
     "HumanDisposition",
     "HumanReview",
     "HypothesisStatus",
@@ -111,8 +128,10 @@ __all__ = [
     "SessionToolStatus",
     "SessionTransition",
     "StopReason",
+    "DeterministicInvestigationPlanner",
     "begin_evidence_collection",
     "build_handoff_context",
+    "build_state_slice",
     "complete_evidence_collection",
     "continue_session",
     "evaluate_session_progress",
@@ -125,11 +144,13 @@ __all__ = [
     "make_finding_id",
     "make_session_stop",
     "make_run_id",
+    "parse_investigation_action",
     "record_hypothesis",
     "record_tool_result",
     "profile_frame",
     "profile_parquet_artifact",
     "register_figure",
+    "run_deterministic_fixture_investigation",
     "run_notebook_workflow",
     "save_agent_response",
     "select_registered_check",
@@ -137,4 +158,5 @@ __all__ = [
     "save_evidence_record",
     "save_human_review",
     "validate_agent_handoff",
+    "validate_investigation_action",
 ]
