@@ -90,8 +90,13 @@ def test_timestamp_gap_check_reports_gap_intervals(monkeypatch, tmp_path: Path) 
     )
 
     assert result.finding.value["gap_count"] == 1
-    assert result.finding.value["gaps"][0]["gap_hours"] == 4
-    assert result.finding.value["gaps_over_max"] == result.finding.value["gaps"]
+    gaps = result.finding.value["gaps"]
+    assert isinstance(gaps, list)
+    assert gaps
+    first_gap = gaps[0]
+    assert isinstance(first_gap, dict)
+    assert first_gap["gap_hours"] == 4
+    assert result.finding.value["gaps_over_max"] == gaps
 
 
 def test_execute_load_by_hour_check_uses_fixed_load_column() -> None:
@@ -106,7 +111,9 @@ def test_execute_load_by_hour_check_uses_fixed_load_column() -> None:
     )
 
     assert result.finding.value["value_column"] == "load_mw"
-    assert len(result.finding.value["hourly_summary"]) == 24
+    hourly_summary = result.finding.value["hourly_summary"]
+    assert isinstance(hourly_summary, dict)
+    assert len(hourly_summary) == 24
 
 
 def test_execute_temperature_band_check_bounds_sample_and_validates_column() -> None:
@@ -203,4 +210,47 @@ def test_registry_rejects_path_escape_even_for_known_artifact(monkeypatch, tmp_p
                 finding_ids=(SOURCE_FINDING_ID,),
             ),
             project_root=tmp_path,
+        )
+
+
+@pytest.mark.parametrize("limit_name, limit_value", (("max_files", 0), ("max_rows", 0)))
+def test_registry_rejects_non_positive_tighter_limits(
+    limit_name: str,
+    limit_value: int,
+) -> None:
+    request = CheckRequest(
+        check_id="inspect_timestamp_gaps",
+        artifact_id="eda_panel_fixture",
+        parameters={"max_gap_hours": 6},
+        finding_ids=(SOURCE_FINDING_ID,),
+    )
+
+    with pytest.raises(ValueError, match="must be positive"):
+        execute_registered_check(
+            request,
+            project_root=PROJECT_ROOT,
+            **{limit_name: limit_value},
+        )
+
+
+@pytest.mark.parametrize(
+    "limit_name, limit_value",
+    (("max_files", 13), ("max_rows", 100_001)),
+)
+def test_registry_rejects_limits_that_expand_registered_capacity(
+    limit_name: str,
+    limit_value: int,
+) -> None:
+    request = CheckRequest(
+        check_id="inspect_timestamp_gaps",
+        artifact_id="eda_panel_fixture",
+        parameters={"max_gap_hours": 6},
+        finding_ids=(SOURCE_FINDING_ID,),
+    )
+
+    with pytest.raises(ValueError, match="cannot exceed"):
+        execute_registered_check(
+            request,
+            project_root=PROJECT_ROOT,
+            **{limit_name: limit_value},
         )

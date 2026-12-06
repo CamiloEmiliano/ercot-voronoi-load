@@ -382,16 +382,28 @@ def execute_registered_check(
     request: CheckRequest,
     *,
     project_root: Path,
+    max_files: int | None = None,
+    max_rows: int | None = None,
 ) -> CheckResult:
-    """Validate and execute one allowlisted check against a registered artifact."""
+    """Validate and execute one allowlisted check with optional tighter bounds."""
     check = validate_registered_request(request)
+    resolved_max_files = check.max_files if max_files is None else max_files
+    resolved_max_rows = check.max_rows if max_rows is None else max_rows
+    if not isinstance(resolved_max_files, int) or isinstance(resolved_max_files, bool):
+        raise ValueError("max_files must be an integer")
+    if not isinstance(resolved_max_rows, int) or isinstance(resolved_max_rows, bool):
+        raise ValueError("max_rows must be an integer")
+    if resolved_max_files < 1 or resolved_max_files > check.max_files:
+        raise ValueError("max_files must be positive and cannot exceed the registry limit")
+    if resolved_max_rows < 1 or resolved_max_rows > check.max_rows:
+        raise ValueError("max_rows must be positive and cannot exceed the registry limit")
     path, files = _resolve_artifact(project_root, request.artifact_id)
     frame, artifact, sampling = _load_bounded(
         path,
         files,
         request.artifact_id,
-        max_files=check.max_files,
-        max_rows=check.max_rows,
+        max_files=resolved_max_files,
+        max_rows=resolved_max_rows,
     )
     finding = check.runner(frame, request)
     return CheckResult(

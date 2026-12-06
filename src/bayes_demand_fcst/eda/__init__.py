@@ -49,6 +49,7 @@ from .session_contracts import (
     SessionToolStatus,
     StopReason,
 )
+from .session_executor import SessionExecutionError, execute_session_check
 from .state_engine import (
     InvalidSessionTransitionError,
     SessionTransition,
@@ -89,6 +90,7 @@ __all__ = [
     "SessionAuthorization",
     "SessionBudgetUsage",
     "SessionBudgets",
+    "SessionExecutionError",
     "SessionFinalReview",
     "SessionHypothesis",
     "SessionResourceUsage",
@@ -103,6 +105,7 @@ __all__ = [
     "complete_evidence_collection",
     "continue_session",
     "execute_registered_check",
+    "execute_session_check",
     "initialize_session",
     "list_registered_checks",
     "load_run_record",
