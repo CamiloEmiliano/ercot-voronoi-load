@@ -61,6 +61,7 @@ class StopReason(StrEnum):
     OUTPUT_BUDGET_EXHAUSTED = "output_budget_exhausted"
     REPEATED_CHECK = "repeated_check"
     NO_PROGRESS = "no_progress"
+    NO_DISCONFIRMING_CHECK = "no_disconfirming_check"
     MISSING_EVIDENCE = "missing_evidence"
     BLOCKED_ACTION = "blocked_action"
     EVIDENCE_STANDARD_MET = "evidence_standard_met"

@@ -25,6 +25,14 @@ from .checks import execute_registered_check, list_registered_checks
 from .handoff import build_handoff_context, validate_agent_handoff
 from .notebook import NotebookRunResult, run_notebook_workflow
 from .profiling import profile_frame, profile_parquet_artifact
+from .progress_policy import (
+    SessionPolicyAction,
+    SessionPolicyError,
+    SessionProgressDecision,
+    evaluate_session_progress,
+    make_check_signature,
+    make_session_stop,
+)
 from .records import (
     load_run_record,
     make_run_id,
@@ -92,6 +100,9 @@ __all__ = [
     "SessionBudgets",
     "SessionExecutionError",
     "SessionFinalReview",
+    "SessionPolicyAction",
+    "SessionPolicyError",
+    "SessionProgressDecision",
     "SessionHypothesis",
     "SessionResourceUsage",
     "SessionStop",
@@ -104,12 +115,15 @@ __all__ = [
     "build_handoff_context",
     "complete_evidence_collection",
     "continue_session",
+    "evaluate_session_progress",
     "execute_registered_check",
     "execute_session_check",
     "initialize_session",
     "list_registered_checks",
     "load_run_record",
+    "make_check_signature",
     "make_finding_id",
+    "make_session_stop",
     "make_run_id",
     "record_hypothesis",
     "record_tool_result",
