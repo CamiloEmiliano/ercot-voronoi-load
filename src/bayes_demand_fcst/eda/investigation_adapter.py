@@ -520,14 +520,15 @@ def initialize_deterministic_fixture_investigation(
     )
 
 
-def run_deterministic_fixture_investigation(
+def run_deterministic_investigation(
+    initial: InvestigationState,
     *,
     project_root: Path,
     planner: InvestigationPlanner | None = None,
 ) -> InvestigationState:
-    """Run the offline fixture investigation through the existing bounded stages."""
+    """Resume an offline investigation from an existing bounded state."""
     selected_planner = planner or DeterministicInvestigationPlanner()
-    state = initialize_deterministic_fixture_investigation(project_root=project_root)
+    state = initial
 
     for _ in range(state.authorization.budgets.max_rounds + 1):
         context = build_state_slice(state)
@@ -565,3 +566,16 @@ def run_deterministic_fixture_investigation(
             )
 
     raise InvestigationAdapterError("deterministic fixture planner exceeded its control bound")
+
+
+def run_deterministic_fixture_investigation(
+    *,
+    project_root: Path,
+    planner: InvestigationPlanner | None = None,
+) -> InvestigationState:
+    """Run the offline fixture investigation through the existing bounded stages."""
+    return run_deterministic_investigation(
+        initialize_deterministic_fixture_investigation(project_root=project_root),
+        project_root=project_root,
+        planner=planner,
+    )

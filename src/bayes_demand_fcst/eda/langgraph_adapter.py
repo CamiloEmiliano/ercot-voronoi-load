@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import operator
 from pathlib import Path
 from typing import Annotated, Literal, NotRequired, TypedDict, cast
@@ -168,7 +168,10 @@ def build_langgraph_investigation_graph(
         state: LangGraphInvestigationState,
     ) -> LangGraphInvestigationState:
         return {
-            "investigation": state["investigation"],
+            "investigation": replace(
+                state["investigation"],
+                phase=InvestigationPhase.APPROVAL_REQUIRED,
+            ),
             "node_trace": [HUMAN_NODE],
             "human_review_required": True,
         }
@@ -229,17 +232,17 @@ def build_langgraph_investigation_graph(
     return graph.compile()
 
 
-def invoke_langgraph_fixture_investigation(
+def invoke_langgraph_investigation(
+    initial: InvestigationState,
     *,
     project_root: Path,
     planner: InvestigationPlanner | None = None,
 ) -> LangGraphInvestigationRun:
-    """Run the same fixture investigation through the fixed LangGraph topology."""
+    """Resume one investigation through the fixed LangGraph topology."""
     graph = build_langgraph_investigation_graph(
         project_root=project_root,
         planner=planner,
     )
-    initial = initialize_deterministic_fixture_investigation(project_root=project_root)
     result = cast(
         LangGraphInvestigationState,
         graph.invoke(
@@ -255,6 +258,20 @@ def invoke_langgraph_fixture_investigation(
         action=result.get("action"),
         policy_decision=result.get("policy_decision"),
         human_review_required=result.get("human_review_required", False),
+    )
+
+
+def invoke_langgraph_fixture_investigation(
+    *,
+    project_root: Path,
+    planner: InvestigationPlanner | None = None,
+) -> LangGraphInvestigationRun:
+    """Run the same fixture investigation through the fixed LangGraph topology."""
+    initial = initialize_deterministic_fixture_investigation(project_root=project_root)
+    return invoke_langgraph_investigation(
+        initial,
+        project_root=project_root,
+        planner=planner,
     )
 
 

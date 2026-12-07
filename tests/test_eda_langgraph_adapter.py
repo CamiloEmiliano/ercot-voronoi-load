@@ -106,7 +106,7 @@ def test_langgraph_preserves_human_review_boundary() -> None:
     )
 
     assert run.node_trace == (PLAN_NODE, HUMAN_NODE)
-    assert run.investigation.phase is InvestigationPhase.SELECT_CHECK
+    assert run.investigation.phase is InvestigationPhase.APPROVAL_REQUIRED
     assert run.investigation.tool_requests == ()
     assert run.investigation.tool_results == ()
     assert run.human_review_required is True
