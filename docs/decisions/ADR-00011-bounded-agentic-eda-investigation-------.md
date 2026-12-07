@@ -20,7 +20,7 @@ Without a bounded session contract, an agentic loop can repeat inconclusive chec
 This decision separates session-level autonomy from scientific or data-product authority. The agent may choose which approved checks to run inside a bounded session, but it remains unable to mutate data, change project contracts, train models, execute pipeline stages, or accept conclusions as project decisions.
 
 ## 2. Decision Drivers & Constraints
-- **Useful Autonomy**: The agent must be able to react to intermediate evidence and select a next permitted check without restarting the notebook or requesting human approval after every call.
+- **Useful Autonomy**: The agent must be able to react to intermediate evidence and select a next permitted check without restarting the human-facing interface or requesting human approval after every call.
 - **Read-Only Safety**: Session tools may inspect and summarize allowlisted artifacts but must not mutate raw, interim, processed, calibration, feature, model, or report inputs.
 - **Explicit Human Authorization**: The user starts a session with a question, artifact selection, and policy/budget profile. The initial authorization covers only the registered checks and limits in that session.
 - **Deterministic Evidence Authority**: Statistical values, plots, timestamps, sampling, and artifact identity must be produced by deterministic Python and not generated or estimated by the agent.
@@ -42,7 +42,7 @@ This decision separates session-level autonomy from scientific or data-product a
 Adopt a **bounded, human-authorized, read-only agentic EDA investigation session** after Level 1 is accepted.
 
 ### A. Session Authorization
-A session MUST begin with an explicit authorization object supplied by the human or notebook UI. The authorization MUST identify:
+A session MUST begin with an explicit authorization object supplied by a human through a human-facing client. The authorization MUST identify:
 
 - the investigation question;
 - the allowlisted artifact(s);
@@ -135,9 +135,27 @@ The session MUST NOT autonomously:
 - invoke network, MCP, shell, database, or arbitrary code execution tools unless separately authorized by a later ADR.
 
 ### G. Implementation Flexibility
-LangGraph is permitted as a state-machine implementation, but this ADR does not require a specific orchestration library or model provider. An implementation may use a notebook adapter, a local Python state machine, or another bounded controller provided it preserves the authorization, tool, evidence, budget, and stopping contracts above.
+LangGraph is permitted as a state-machine implementation, but this ADR does not require a specific orchestration library or model provider. A typed in-process Python session service is the authoritative integration surface for Level 2 sessions. Marimo is the reference human-facing client, and the deterministic manual planner remains the offline execution path. The service contracts, state transitions, persistence, and approval records MUST remain transport- and frontend-independent so another bounded client can consume them without changing the authorization, tool, evidence, budget, or stopping semantics above.
 
-MCP is deferred. If an MCP transport is introduced later, it must wrap the same allowlisted read-only checks and must not broaden Level 2 permissions.
+A CLI, Unix socket, stdio protocol, or other local process adapter MAY be added later as a thin consumer of the Python service when process isolation or external-agent access is required. Such an adapter MUST NOT become the source of session semantics, duplicate policy, or expose arbitrary Python, shell, path, or network operations. MCP is deferred. If an MCP transport is introduced later, it must wrap the same allowlisted read-only checks and must not broaden Level 2 permissions.
+
+### H. Incremental Delivery Plan
+An initial ADR defines architecture and acceptance conditions; its implementation stages may be added or refined after prerequisite outcomes are demonstrated. This plan is a pre-implementation refinement made after [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md) established deterministic evidence, registered checks, handoff validation, and human review persistence. It does not amend the Level 2 decision, and it may be reordered or subdivided as constraints become clearer provided the acceptance criteria and invariants remain unchanged.
+
+The stages below define dependency and evidence boundaries, not calendar commitments. Each stage should remain independently reviewable and produce a reasonably sized commit.
+
+| Stage | Implementation Slice | Exit Evidence and Commit Boundary |
+|---|---|---|
+| 1. Session contracts and authorization | Add typed session authorization, budgets, tool-call request/result, investigation state, hypothesis, stop reason, and final review contracts under `src/bayes_demand_fcst/eda/`; reject invalid tools, artifacts, or budgets. | Fixture session authorization validates, serializes deterministically, and prevents privilege or budget expansion. |
+| 2. Bounded state engine | Implement immutable or append-only session initialization and transition rules for collect evidence, select check, execute check, evaluate, continue, stop, blocked, unavailable, and approval-required states. | State-transition and invariant tests pass; deterministic evidence cannot be overwritten and invalid transitions fail closed. |
+| 3. Registered-check executor | Adapt the Level 1 check registry into session-scoped execution with preflight authorization, resource prediction, bounded sampling, result status, and call accounting. | Multiple registered checks execute from one immutable authorization; unknown, unapproved, mutating, or over-budget actions are rejected. |
+| 4. Stopping and progress policy | Add round/tool/runtime/sample/output budgets, repeated-check detection, no-progress detection, blocked/unavailable handling, and disconfirming-evidence criteria. | Focused tests prove every required stop condition and expose the exact stopping rationale, limits consumed, and strongest supporting/contradicting IDs. |
+| 5. Provider-independent investigation adapter | Add validated model selection output and compact state-slice context; the adapter proposes registered checks and interpretations without executing arbitrary code or changing session state directly. | Model/agent output validates into typed next actions, cannot extend permissions, and a deterministic/manual planner completes the fixture investigation without network access. |
+| 6. LangGraph reference adapter | Implement the same validated Level 2 graph with LangGraph nodes and conditional edges for evidence collection, registered-check execution, evaluation, continuation, stopping, and approval-required states. | The LangGraph adapter completes the same fixture investigation as the provider-independent planner, preserves authorization and budgets, and exposes traceable checkpoints without broadening tool access. |
+| 7. Session persistence and integration service | Persist session authorization, transitions, tool results, budget use, hypotheses, stop state, and final proposal under one run ID; expose typed Python service operations that start, observe, resume, run, and review only human-authorized sessions; integrate Marimo as the reference human client. | A fixture and one real-artifact investigation produce complete traceable records through the Python service; concurrent or conflicting updates fail safely, restart recovery preserves authorization, and Marimo remains a consumer rather than the owner of session state. |
+| 8. Acceptance closeout | Run focused and full validation, confirm Pylance remains clean, verify every acceptance criterion and mutation guard, update linked evidence, and mark ADR-00011 accepted. | All Level 2 acceptance criteria are demonstrated, documentation is current, and the registry records the accepted lifecycle state. |
+
+The Stage 5 adapter is the transport-independent correctness baseline. Stage 6 demonstrates that LangGraph can orchestrate the same bounded state machine while preserving authorization, evidence, budget, and stopping contracts. Stage 7 demonstrates that persistence and integration are provided by a typed Python service, with Marimo as a human-facing consumer and no required text-based or network transport. CLI, Unix-socket, stdio, and MCP adapters remain optional future consumers of that service. Unrestricted network tools, arbitrary code execution, and persistent cross-session memory remain deferred by this ADR.
 
 ## 5. Acceptance Criteria
 ADR-00011 may be accepted after all of the following are demonstrated:
@@ -150,8 +168,8 @@ ADR-00011 may be accepted after all of the following are demonstrated:
 6. Tests prove that the agent cannot request unknown checks, arbitrary paths, dynamic code, mutating operations, or unapproved artifacts.
 7. Model responses use a validated schema and cannot overwrite deterministic evidence fields.
 8. A malicious or over-ambitious model response cannot extend its own session budget or tool allowlist.
-9. A human review record can approve, reject, or defer the final hypotheses and proposed follow-ups.
-10. The repository test suite and Pylance remain clean, and the full session can be demonstrated using a small fixture without network access or full-corpus loading.
+9. A human review record can approve, reject, or defer the final hypotheses and proposed follow-ups through the Marimo reference client.
+10. The repository test suite and Pylance remain clean, and the full session can be demonstrated through the typed Python integration service and Marimo using a small fixture without network access or full-corpus loading.
 
 ## 6. Invariants & Guardrails
 - **Authorization Is Immutable During a Session**: the model cannot add tools, artifacts, or budget.
