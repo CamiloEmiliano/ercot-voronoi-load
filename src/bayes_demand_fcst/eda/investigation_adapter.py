@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from enum import StrEnum
 import json
 from pathlib import Path
@@ -19,6 +20,7 @@ from .progress_policy import (
 )
 from .session_contracts import (
     HypothesisStatus,
+    InvestigationPhase,
     InvestigationState,
     SessionAuthorization,
     SessionBudgetUsage,
@@ -359,6 +361,10 @@ def validate_investigation_action(
 ) -> None:
     """Reject adapter output that broadens permissions or cites unavailable evidence."""
     if action.hypothesis is not None:
+        if context.phase != "evaluate_evidence":
+            raise InvestigationAdapterError(
+                "hypotheses require an evaluate_evidence state"
+            )
         cited = (*action.hypothesis.supporting_finding_ids, *action.hypothesis.contradicting_finding_ids)
         if not set(cited).issubset(context.latest_finding_ids):
             raise InvestigationAdapterError(
@@ -525,6 +531,7 @@ def run_deterministic_investigation(
     *,
     project_root: Path,
     planner: InvestigationPlanner | None = None,
+    checkpoint: Callable[[InvestigationState, str], None] | None = None,
 ) -> InvestigationState:
     """Resume an offline investigation from an existing bounded state."""
     selected_planner = planner or DeterministicInvestigationPlanner()
@@ -535,9 +542,12 @@ def run_deterministic_investigation(
         action = selected_planner.propose(context)
         validate_investigation_action(action, context)
         if action.action is InvestigationActionKind.APPROVAL_REQUIRED:
-            raise InvestigationAdapterError(
-                "deterministic fixture planner cannot continue through approval"
-            )
+            if action.hypothesis is not None:
+                state = record_hypothesis(state, action.hypothesis)
+            state = replace(state, phase=InvestigationPhase.APPROVAL_REQUIRED)
+            if checkpoint is not None:
+                checkpoint(state, "approval_required")
+            return state
         if action.action is InvestigationActionKind.STOP:
             decision = evaluate_session_progress(
                 state,
@@ -545,7 +555,12 @@ def run_deterministic_investigation(
             )
             if decision.action is not SessionPolicyAction.STOP:
                 raise InvestigationAdapterError("stop proposal did not pass the progress policy")
-            return stop_session(state, make_session_stop(decision), action.final_summary or "")
+            if action.hypothesis is not None:
+                state = record_hypothesis(state, action.hypothesis)
+            state = stop_session(state, make_session_stop(decision), action.final_summary or "")
+            if checkpoint is not None:
+                checkpoint(state, "stop:planned")
+            return state
         if action.request is None:
             raise InvestigationAdapterError("select_check action has no request")
         if state.phase.value == "evaluate_evidence":
@@ -557,13 +572,18 @@ def run_deterministic_investigation(
         state = record_tool_result(state, result)
         if action.hypothesis is not None:
             state = record_hypothesis(state, action.hypothesis)
+        if checkpoint is not None:
+            checkpoint(state, f"result:{result.request_id}")
         decision = evaluate_session_progress(state)
         if decision.action is SessionPolicyAction.STOP:
-            return stop_session(state, make_session_stop(decision), action.rationale)
+            state = stop_session(state, make_session_stop(decision), action.rationale)
+            if checkpoint is not None:
+                checkpoint(state, f"stop:{decision.reason.value if decision.reason else 'unknown'}")
+            return state
         if decision.action is SessionPolicyAction.APPROVAL_REQUIRED:
-            raise InvestigationAdapterError(
-                "deterministic fixture investigation reached approval unexpectedly"
-            )
+            if checkpoint is not None:
+                checkpoint(state, "approval_required")
+            return state
 
     raise InvestigationAdapterError("deterministic fixture planner exceeded its control bound")
 

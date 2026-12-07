@@ -10,6 +10,7 @@ import marimo
 import pytest
 
 from bayes_demand_fcst.eda import (
+    DeterministicInvestigationPlanner,
     InvestigationAction,
     InvestigationActionKind,
     InvestigationStateSlice,
@@ -181,8 +182,51 @@ def test_service_runs_and_resumes_both_bounded_adapters(
     assert completed.state.phase is InvestigationPhase.STOPPED
     assert len(completed.state.tool_requests) == 2
     assert len(completed.state.tool_results) == 2
-    assert completed.revision == 2
+    assert completed.revision > 2
     assert resumed == completed
+
+
+@pytest.mark.parametrize("adapter", (SessionAdapter.DETERMINISTIC, SessionAdapter.LANGGRAPH))
+def test_service_recovers_after_crash_without_repeating_completed_check(
+    tmp_path: Path,
+    adapter: SessionAdapter,
+) -> None:
+    service = _service(tmp_path)
+    started = service.start_fixture_session()
+
+    class CrashAfterOneCheckPlanner:
+        def __init__(self) -> None:
+            self.calls = 0
+            self.delegate = DeterministicInvestigationPlanner()
+
+        def propose(self, context: InvestigationStateSlice) -> InvestigationAction:
+            self.calls += 1
+            if self.calls == 2:
+                raise RuntimeError("simulated process interruption")
+            return self.delegate.propose(context)
+
+    with pytest.raises(RuntimeError, match="simulated process interruption"):
+        service.run(
+            started.state.authorization.session_id,
+            adapter=adapter,
+            planner=CrashAfterOneCheckPlanner(),
+        )
+
+    recovered = service.observe(started.state.authorization.session_id)
+    assert recovered.revision == 2
+    assert recovered.state.phase is InvestigationPhase.EVALUATE_EVIDENCE
+    assert len(recovered.state.tool_requests) == 1
+    assert len(recovered.state.tool_results) == 1
+
+    completed = service.run(
+        started.state.authorization.session_id,
+        adapter=adapter,
+    )
+
+    assert completed.state.phase is InvestigationPhase.STOPPED
+    assert len(completed.state.tool_requests) == 2
+    assert len(completed.state.tool_results) == 2
+    assert completed.revision > recovered.revision
 
 
 def test_service_persists_immutable_human_review_once(tmp_path: Path) -> None:
@@ -214,6 +258,15 @@ def test_service_persists_immutable_human_review_once(tmp_path: Path) -> None:
         service.review(
             replace(review, rationale="A conflicting disposition."),
             expected_revision=reviewed.revision,
+        )
+    with pytest.raises(SessionConflictError, match="immutable"):
+        service.update(
+            replace(
+                reviewed.state,
+                skipped_check_signatures=("check_post_review",),
+            ),
+            expected_revision=reviewed.revision,
+            operation="post-review-state-change",
         )
 
 

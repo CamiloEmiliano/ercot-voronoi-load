@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 import operator
 from pathlib import Path
@@ -77,6 +78,7 @@ def build_langgraph_investigation_graph(
     *,
     project_root: Path,
     planner: InvestigationPlanner | None = None,
+    checkpoint: Callable[[InvestigationState, str], None] | None = None,
 ) -> CompiledStateGraph:
     """Compile the fixed bounded graph with injected planner dependencies."""
     selected_planner = planner or DeterministicInvestigationPlanner()
@@ -116,6 +118,8 @@ def build_langgraph_investigation_graph(
         action = state.get("action")
         if action is not None and action.hypothesis is not None:
             investigation = record_hypothesis(investigation, action.hypothesis)
+        if checkpoint is not None:
+            checkpoint(investigation, f"result:{result.request_id}")
         return {
             "investigation": investigation,
             "node_trace": [EXECUTE_NODE],
@@ -138,6 +142,8 @@ def build_langgraph_investigation_graph(
             make_session_stop(decision),
             decision.rationale,
         )
+        if checkpoint is not None:
+            checkpoint(investigation, f"stop:{decision.reason.value if decision.reason else 'unknown'}")
         return {
             "investigation": investigation,
             "node_trace": [POLICY_STOP_NODE],
@@ -153,11 +159,16 @@ def build_langgraph_investigation_graph(
         )
         if decision.action is not SessionPolicyAction.STOP:
             raise InvestigationAdapterError("planned stop did not pass the progress policy")
+        investigation = state["investigation"]
+        if action.hypothesis is not None:
+            investigation = record_hypothesis(investigation, action.hypothesis)
         investigation = stop_session(
-            state["investigation"],
+            investigation,
             make_session_stop(decision),
             action.final_summary or decision.rationale,
         )
+        if checkpoint is not None:
+            checkpoint(investigation, "stop:planned")
         return {
             "investigation": investigation,
             "node_trace": [PLANNED_STOP_NODE],
@@ -167,11 +178,18 @@ def build_langgraph_investigation_graph(
     def human_review_required(
         state: LangGraphInvestigationState,
     ) -> LangGraphInvestigationState:
+        investigation = state["investigation"]
+        action = state.get("action")
+        if action is not None and action.hypothesis is not None:
+            investigation = record_hypothesis(investigation, action.hypothesis)
+        investigation = replace(
+            investigation,
+            phase=InvestigationPhase.APPROVAL_REQUIRED,
+        )
+        if checkpoint is not None:
+            checkpoint(investigation, "approval_required")
         return {
-            "investigation": replace(
-                state["investigation"],
-                phase=InvestigationPhase.APPROVAL_REQUIRED,
-            ),
+            "investigation": investigation,
             "node_trace": [HUMAN_NODE],
             "human_review_required": True,
         }
@@ -237,11 +255,13 @@ def invoke_langgraph_investigation(
     *,
     project_root: Path,
     planner: InvestigationPlanner | None = None,
+    checkpoint: Callable[[InvestigationState, str], None] | None = None,
 ) -> LangGraphInvestigationRun:
     """Resume one investigation through the fixed LangGraph topology."""
     graph = build_langgraph_investigation_graph(
         project_root=project_root,
         planner=planner,
+        checkpoint=checkpoint,
     )
     result = cast(
         LangGraphInvestigationState,

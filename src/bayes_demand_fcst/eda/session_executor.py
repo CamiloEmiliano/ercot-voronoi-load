@@ -133,23 +133,83 @@ def _failure_result(
     *,
     status: SessionToolStatus,
     message: str,
-    runtime_seconds: int,
+    observed_runtime_seconds: int,
+    accounted_runtime_seconds: int,
     sampling: dict[str, JSONValue] | None = None,
     coverage: dict[str, JSONValue] | None = None,
     sample_rows: int = 0,
 ) -> SessionToolResult:
-    return _result_with_size(
-        request=request,
+    observed_coverage: dict[str, JSONValue] = {} if coverage is None else dict(coverage)
+    observed_coverage["observed_runtime_seconds"] = observed_runtime_seconds
+    return SessionToolResult(
+        request_id=request.request_id,
+        session_id=request.session_id,
+        check_id=request.check_id,
+        artifact_id=request.artifact_id,
         evidence_run_id=_evidence_run_id(request, None),
         status=status,
+        parameters=request.parameters,
         finding_ids=(),
         measured_values={},
         sampling={} if sampling is None else sampling,
-        coverage={} if coverage is None else coverage,
+        coverage=observed_coverage,
         warnings=(),
         unresolved_contract_notes=(message,),
-        runtime_seconds=runtime_seconds,
-        sample_rows=sample_rows,
+        resource_usage=SessionResourceUsage(
+            runtime_seconds=accounted_runtime_seconds,
+            sample_rows=sample_rows,
+            output_bytes=0,
+        ),
+    )
+
+
+def _blocked_result(
+    request: SessionToolRequest,
+    *,
+    evidence_run_id: str,
+    status: SessionToolStatus,
+    limit_messages: tuple[str, ...],
+    sampling: dict[str, JSONValue],
+    coverage: dict[str, JSONValue],
+    observed_runtime_seconds: int,
+    observed_sample_rows: int,
+    observed_output_bytes: int,
+    accounted_runtime_seconds: int,
+    accounted_sample_rows: int,
+) -> SessionToolResult:
+    observed_coverage = dict(coverage)
+    observed_coverage.update(
+        {
+            "observed_runtime_seconds": observed_runtime_seconds,
+            "observed_sample_rows": observed_sample_rows,
+            "observed_output_bytes": observed_output_bytes,
+            "accounted_runtime_seconds": accounted_runtime_seconds,
+            "accounted_sample_rows": accounted_sample_rows,
+            "accounted_output_bytes": 0,
+        }
+    )
+    return SessionToolResult(
+        request_id=request.request_id,
+        session_id=request.session_id,
+        check_id=request.check_id,
+        artifact_id=request.artifact_id,
+        evidence_run_id=evidence_run_id,
+        status=status,
+        parameters=request.parameters,
+        finding_ids=(),
+        measured_values={},
+        sampling=sampling,
+        coverage=observed_coverage,
+        warnings=limit_messages,
+        unresolved_contract_notes=(
+            "The deterministic result was withheld because its resource use exceeded an "
+            "authorized prediction or remaining budget.",
+        ),
+        resource_usage=SessionResourceUsage(
+            runtime_seconds=accounted_runtime_seconds,
+            sample_rows=accounted_sample_rows,
+            output_bytes=0,
+        ),
     )
 
 
@@ -189,18 +249,22 @@ def execute_session_check(
             max_rows=max_rows,
         )
     except FileNotFoundError as error:
+        observed_runtime = max(0, math.ceil(perf_counter() - started_at))
         return _failure_result(
             request,
             status=SessionToolStatus.UNAVAILABLE,
             message=str(error),
-            runtime_seconds=max(0, math.ceil(perf_counter() - started_at)),
+            observed_runtime_seconds=observed_runtime,
+            accounted_runtime_seconds=min(observed_runtime, remaining_runtime),
         )
     except (OSError, ValueError) as error:
+        observed_runtime = max(0, math.ceil(perf_counter() - started_at))
         return _failure_result(
             request,
             status=SessionToolStatus.ERROR,
             message=str(error),
-            runtime_seconds=max(0, math.ceil(perf_counter() - started_at)),
+            observed_runtime_seconds=observed_runtime,
+            accounted_runtime_seconds=min(observed_runtime, remaining_runtime),
         )
 
     runtime_seconds = max(0, math.ceil(perf_counter() - started_at))
@@ -245,28 +309,16 @@ def execute_session_check(
         limit_messages.append("actual output size exceeded remaining session budget")
     if not limit_messages:
         return session_result
-    if (
-        runtime_seconds > remaining_runtime
-        or check_result.sampling.selected_rows > remaining_rows
-    ):
-        raise SessionExecutionError("actual check resource use exceeds remaining session budget")
-
-    blocked_result = _result_with_size(
+    return _blocked_result(
         request=request,
         evidence_run_id=session_result.evidence_run_id,
         status=SessionToolStatus.BLOCKED,
-        finding_ids=(),
-        measured_values={},
+        limit_messages=tuple(limit_messages),
         sampling=sampling,
         coverage=coverage,
-        warnings=tuple(limit_messages),
-        unresolved_contract_notes=(
-            "The deterministic result was withheld because its resource use exceeded an "
-            "authorized prediction or remaining budget.",
-        ),
-        runtime_seconds=runtime_seconds,
-        sample_rows=check_result.sampling.selected_rows,
+        observed_runtime_seconds=runtime_seconds,
+        observed_sample_rows=check_result.sampling.selected_rows,
+        observed_output_bytes=session_result.resource_usage.output_bytes,
+        accounted_runtime_seconds=min(runtime_seconds, remaining_runtime),
+        accounted_sample_rows=min(check_result.sampling.selected_rows, remaining_rows),
     )
-    if blocked_result.resource_usage.output_bytes > remaining_output:
-        raise SessionExecutionError("blocked result cannot fit remaining output-size budget")
-    return blocked_result

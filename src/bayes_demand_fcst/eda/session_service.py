@@ -23,6 +23,11 @@ from .investigation_adapter import (
     run_deterministic_investigation,
 )
 from .langgraph_adapter import invoke_langgraph_investigation
+from .progress_policy import (
+    SessionPolicyAction,
+    evaluate_session_progress,
+    make_session_stop,
+)
 from .session_contracts import (
     HypothesisStatus,
     InvestigationPhase,
@@ -39,6 +44,7 @@ from .session_contracts import (
     SessionToolStatus,
     StopReason,
 )
+from .state_engine import stop_session
 
 
 SESSION_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
@@ -750,9 +756,8 @@ class SessionService:
                         state_digest=latest.state_digest,
                         review=latest.review,
                     )
-                if review is not None:
-                    raise SessionConflictError("Session human review is immutable")
-            selected_review = latest.review if review is None else review
+                raise SessionConflictError("Reviewed session state is immutable")
+            selected_review = review
             if selected_review is not None and selected_review.session_id != session_id:
                 raise SessionConflictError("Human review session_id does not match session")
             _ensure_append_only(latest.state, state)
@@ -801,24 +806,56 @@ class SessionService:
             InvestigationPhase.APPROVAL_REQUIRED,
         ):
             return snapshot
+        if snapshot.state.phase in (
+            InvestigationPhase.EVALUATE_EVIDENCE,
+            InvestigationPhase.BLOCKED,
+            InvestigationPhase.UNAVAILABLE,
+        ):
+            decision = evaluate_session_progress(snapshot.state)
+            if decision.action is SessionPolicyAction.STOP:
+                stopped = stop_session(
+                    snapshot.state,
+                    make_session_stop(decision),
+                    decision.rationale,
+                )
+                return self.update(
+                    stopped,
+                    expected_revision=snapshot.revision,
+                    operation=f"resume:stop:{decision.reason.value if decision.reason else 'unknown'}",
+                )
+
+        latest_snapshot = snapshot
+
+        def checkpoint(state: InvestigationState, operation: str) -> None:
+            nonlocal latest_snapshot
+            latest_snapshot = self.update(
+                state,
+                expected_revision=latest_snapshot.revision,
+                operation=f"run:{adapter.value}:{operation}",
+            )
+
         if adapter is SessionAdapter.DETERMINISTIC:
             state = run_deterministic_investigation(
                 snapshot.state,
                 project_root=self.project_root,
                 planner=planner,
+                checkpoint=checkpoint,
             )
         else:
             run = invoke_langgraph_investigation(
                 snapshot.state,
                 project_root=self.project_root,
                 planner=planner,
+                checkpoint=checkpoint,
             )
             state = run.investigation
-        return self.update(
-            state,
-            expected_revision=snapshot.revision,
-            operation=f"run:{adapter.value}",
-        )
+        if latest_snapshot.state != state:
+            latest_snapshot = self.update(
+                state,
+                expected_revision=latest_snapshot.revision,
+                operation=f"run:{adapter.value}:final",
+            )
+        return latest_snapshot
 
     def review(
         self,

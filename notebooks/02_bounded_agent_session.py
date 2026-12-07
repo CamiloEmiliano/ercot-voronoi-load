@@ -18,7 +18,7 @@ def _():
         SessionService,
     )
 
-    project_root = Path.cwd()
+    project_root = Path(__file__).resolve().parents[1]
     service = SessionService(
         project_root=project_root,
         sessions_root=project_root / "reports" / "eda_sessions",
@@ -60,6 +60,7 @@ def _(mo, service, start_button):
         start_snapshot = None
         start_message = mo.md("No session started in this interaction.")
     start_message
+    return (start_snapshot,)
 
 
 @app.cell

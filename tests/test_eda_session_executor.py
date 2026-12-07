@@ -39,6 +39,7 @@ def _authorization(
     *,
     check_id: str = "inspect_timestamp_gaps",
     artifact_id: str = "eda_panel_fixture",
+    max_runtime_seconds: int = 30,
     max_rows: int = 10_000,
     max_output_bytes: int = 100_000,
 ) -> SessionAuthorization:
@@ -50,7 +51,7 @@ def _authorization(
         budgets=SessionBudgets(
             max_rounds=2,
             max_tool_calls=2,
-            max_runtime_seconds=30,
+            max_runtime_seconds=max_runtime_seconds,
             max_sample_rows=max_rows,
             max_output_bytes=max_output_bytes,
         ),
@@ -66,6 +67,7 @@ def _request(
     check_id: str = "inspect_timestamp_gaps",
     artifact_id: str = "eda_panel_fixture",
     parameters: dict[str, JSONValue] | None = None,
+    predicted_runtime_seconds: int = 5,
     predicted_rows: int = 48,
     predicted_output_bytes: int = 100_000,
 ) -> SessionToolRequest:
@@ -76,7 +78,7 @@ def _request(
         artifact_id=artifact_id,
         parameters={"max_gap_hours": 6} if parameters is None else parameters,
         finding_ids=(_finding_id(),),
-        predicted_runtime_seconds=5,
+        predicted_runtime_seconds=predicted_runtime_seconds,
         predicted_sample_rows=predicted_rows,
         predicted_output_bytes=predicted_output_bytes,
     )
@@ -261,6 +263,44 @@ def test_session_executor_withholds_result_when_output_prediction_is_too_small()
     assert result.finding_ids == ()
     assert result.measured_values == {}
     assert any("output size" in warning for warning in result.warnings)
+
+
+def test_session_executor_saturates_actual_runtime_overrun(monkeypatch) -> None:
+    authorization = _authorization(max_runtime_seconds=5)
+    request = _request(predicted_runtime_seconds=5)
+    state = _executing_state(authorization=authorization, request=request)
+    observed_times = iter((0.0, 6.0))
+    monkeypatch.setattr(
+        "bayes_demand_fcst.eda.session_executor.perf_counter",
+        lambda: next(observed_times),
+    )
+
+    result = execute_session_check(state, project_root=PROJECT_ROOT)
+    recorded = record_tool_result(state, result)
+
+    assert result.status is SessionToolStatus.BLOCKED
+    assert result.resource_usage.runtime_seconds == 5
+    assert result.coverage["observed_runtime_seconds"] == 6
+    assert result.coverage["accounted_runtime_seconds"] == 5
+    assert recorded.phase is InvestigationPhase.BLOCKED
+    assert recorded.budget_usage.runtime_seconds == 5
+
+
+def test_session_executor_saturates_output_budget_overrun() -> None:
+    authorization = _authorization(max_output_bytes=1)
+    request = replace(_request(), predicted_output_bytes=1)
+    state = _executing_state(authorization=authorization, request=request)
+
+    result = execute_session_check(state, project_root=PROJECT_ROOT)
+    recorded = record_tool_result(state, result)
+
+    assert result.status is SessionToolStatus.BLOCKED
+    assert result.resource_usage.output_bytes == 0
+    observed_output = result.coverage["observed_output_bytes"]
+    assert isinstance(observed_output, int)
+    assert observed_output > 1
+    assert recorded.phase is InvestigationPhase.BLOCKED
+    assert recorded.budget_usage.output_bytes == 0
 
 
 def test_registry_limits_cannot_be_expanded_by_session_request() -> None:
