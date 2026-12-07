@@ -14,3 +14,4 @@ pyproj>=3.6
 shapely>=2.0
 dvc>=3.67
 python-dotenv>=1.0
+langgraph>=1.0

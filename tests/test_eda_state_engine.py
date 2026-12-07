@@ -247,3 +247,44 @@ def test_stop_session_preserves_authorized_evidence_and_summary() -> None:
     assert stopped.final_summary == "The fixture sequence is complete."
     with pytest.raises(InvalidSessionTransitionError, match="not allowed"):
         continue_session(stopped)
+
+
+@pytest.mark.parametrize(
+    ("status", "reason"),
+    [
+        (SessionToolStatus.BLOCKED, StopReason.BLOCKED_ACTION),
+        (SessionToolStatus.UNAVAILABLE, StopReason.MISSING_EVIDENCE),
+    ],
+)
+def test_policy_stop_is_legal_from_terminal_tool_failure_phase(
+    status: SessionToolStatus,
+    reason: StopReason,
+) -> None:
+    authorization = replace(
+        _authorization(),
+        required_stop_conditions=(*_authorization().required_stop_conditions, reason),
+    )
+    state = initialize_session(authorization)
+    state = begin_evidence_collection(state)
+    state = complete_evidence_collection(state, (_finding_id(),))
+    state = select_registered_check(state, _request())
+    result = replace(
+        _result(_request(), status=status),
+        finding_ids=(),
+        measured_values={},
+        unresolved_contract_notes=(f"{status.value} fixture result",),
+    )
+    state = record_tool_result(state, result)
+    stop = SessionStop(
+        reason=reason,
+        rationale=f"The check ended with {status.value}.",
+        supporting_finding_ids=(),
+        contradicting_finding_ids=(),
+        unresolved_risks=authorization.known_contract_risks,
+        suggested_human_actions=("Review the failed check.",),
+    )
+
+    stopped = stop_session(state, stop, "The investigation stopped after a tool failure.")
+
+    assert stopped.phase is InvestigationPhase.STOPPED
+    assert stopped.stop == stop

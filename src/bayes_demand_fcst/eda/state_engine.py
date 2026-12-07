@@ -51,6 +51,8 @@ _ALLOWED_SOURCE_PHASES: dict[SessionTransition, frozenset[InvestigationPhase]] =
             InvestigationPhase.SELECT_CHECK,
             InvestigationPhase.EVALUATE_EVIDENCE,
             InvestigationPhase.CONTINUE_SESSION,
+            InvestigationPhase.BLOCKED,
+            InvestigationPhase.UNAVAILABLE,
         )
     ),
 }
@@ -58,8 +60,6 @@ _ALLOWED_SOURCE_PHASES: dict[SessionTransition, frozenset[InvestigationPhase]] =
 _TERMINAL_PHASES = frozenset(
     (
         InvestigationPhase.STOPPED,
-        InvestigationPhase.BLOCKED,
-        InvestigationPhase.UNAVAILABLE,
         InvestigationPhase.APPROVAL_REQUIRED,
     )
 )

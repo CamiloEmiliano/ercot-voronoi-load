@@ -503,6 +503,23 @@ def _fixture_authorization() -> SessionAuthorization:
     )
 
 
+def initialize_deterministic_fixture_investigation(
+    *,
+    project_root: Path,
+) -> InvestigationState:
+    """Create the shared Level 1 profile-backed fixture state for adapters."""
+    profile = profile_parquet_artifact(
+        project_root / "tests" / "fixtures" / "eda_panel.parquet",
+        artifact_id="eda_panel_fixture",
+    )
+    state = initialize_session(_fixture_authorization())
+    state = begin_evidence_collection(state)
+    return complete_evidence_collection(
+        state,
+        tuple(finding.finding_id for finding in profile.findings),
+    )
+
+
 def run_deterministic_fixture_investigation(
     *,
     project_root: Path,
@@ -510,16 +527,7 @@ def run_deterministic_fixture_investigation(
 ) -> InvestigationState:
     """Run the offline fixture investigation through the existing bounded stages."""
     selected_planner = planner or DeterministicInvestigationPlanner()
-    state = initialize_session(_fixture_authorization())
-    profile = profile_parquet_artifact(
-        project_root / "tests" / "fixtures" / "eda_panel.parquet",
-        artifact_id="eda_panel_fixture",
-    )
-    state = begin_evidence_collection(state)
-    state = complete_evidence_collection(
-        state,
-        tuple(finding.finding_id for finding in profile.findings),
-    )
+    state = initialize_deterministic_fixture_investigation(project_root=project_root)
 
     for _ in range(state.authorization.budgets.max_rounds + 1):
         context = build_state_slice(state)
