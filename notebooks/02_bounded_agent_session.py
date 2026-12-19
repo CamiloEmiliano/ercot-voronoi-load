@@ -65,6 +65,7 @@ def _(mo, service, start_button):
 
 @app.cell
 def _(SessionAdapter, mo, service, start_snapshot):
+    _ = start_snapshot
     sessions = service.list_sessions()
     session_selector = mo.ui.dropdown(
         options=sessions,
