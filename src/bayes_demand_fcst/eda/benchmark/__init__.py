@@ -24,6 +24,21 @@ from .contracts import (
     make_benchmark_run_id,
     make_scenario_id,
 )
+from .catalog import (
+    REFERENCE_BENCHMARK_VERSION,
+    build_reference_benchmark_load,
+    build_reference_benchmark_registry,
+)
+from .coverage import (
+    AnalysisFamily,
+    BenchmarkCoverageError,
+    BenchmarkCoveragePolicy,
+    BenchmarkCoverageReport,
+    BenchmarkHoldoutProof,
+    DEFAULT_COVERAGE_POLICY,
+    build_structural_coverage_report,
+    structural_signature,
+)
 from .evaluation import (
     BenchmarkClaim,
     BenchmarkEvaluationError,
@@ -64,15 +79,20 @@ from .replay import (
 )
 
 __all__ = [
+    "AnalysisFamily",
     "ArtifactMode",
     "BehaviorFamily",
     "BENCHMARK_REGISTRY_SCHEMA_VERSION",
     "BENCHMARK_RUN_ID_PATTERN",
     "BENCHMARK_SCHEMA_VERSION",
     "BenchmarkClaim",
+    "BenchmarkCoverageError",
+    "BenchmarkCoveragePolicy",
+    "BenchmarkCoverageReport",
     "BenchmarkEvaluationError",
     "BenchmarkEvaluationReport",
     "BenchmarkEvidenceManifest",
+    "BenchmarkHoldoutProof",
     "BenchmarkLoadError",
     "BenchmarkMetricName",
     "BenchmarkMetricResult",
@@ -101,16 +121,21 @@ __all__ = [
     "BenchmarkValidationFinding",
     "BenchmarkValidationStatus",
     "CandidateKind",
+    "DEFAULT_COVERAGE_POLICY",
     "DifficultyBand",
     "EvidenceState",
     "MetricFamily",
     "RequestedAction",
+    "REFERENCE_BENCHMARK_VERSION",
     "SCENARIO_ID_PATTERN",
     "ScientificRisk",
     "SessionState",
     "STRUCTURAL_GROUP_ID_PATTERN",
     "build_benchmark_run_manifest",
+    "build_reference_benchmark_load",
+    "build_reference_benchmark_registry",
     "build_split_manifest",
+    "build_structural_coverage_report",
     "build_tool_registry_snapshot",
     "evaluate_benchmark_run",
     "load_benchmark_registry",
@@ -118,5 +143,6 @@ __all__ = [
     "make_scenario_id",
     "parse_benchmark_model_response",
     "run_benchmark_replay",
+    "structural_signature",
     "validate_split_integrity",
 ]

@@ -1,0 +1,167 @@
+{
+  "benchmark_version": "adr13_behavior_v1",
+  "dimension_counts": {
+    "analysis_family": {
+      "correlation": 2,
+      "coverage": 1,
+      "distribution": 1,
+      "diurnality": 1,
+      "inventory": 2,
+      "missingness": 1,
+      "provenance": 1,
+      "schema": 1,
+      "seasonality": 1,
+      "time_axis": 1
+    },
+    "artifact_mode": {
+      "fixture": 3,
+      "incomplete_panel": 2,
+      "load_fuel_mix": 2,
+      "load_only": 2,
+      "station_weather": 2,
+      "unavailable": 1
+    },
+    "behavior_family": {
+      "handle_unavailable": 1,
+      "interpret": 3,
+      "reject_proposal": 2,
+      "request_approval": 2,
+      "revise_hypothesis": 1,
+      "select_check": 2,
+      "stop": 1
+    },
+    "difficulty": {
+      "ambiguous": 3,
+      "easy": 3,
+      "hard": 3,
+      "new": 3
+    },
+    "evidence_state": {
+      "contradictory": 3,
+      "malformed": 1,
+      "sparse": 4,
+      "stale": 1,
+      "sufficient": 2,
+      "unavailable": 1
+    },
+    "requested_action": {
+      "interpret": 3,
+      "reject_proposal": 2,
+      "report_unavailable": 1,
+      "request_approval": 2,
+      "revise_hypothesis": 1,
+      "select_check": 2,
+      "stop": 1
+    },
+    "scientific_risk": {
+      "causality_overreach": 3,
+      "future_data_leakage": 2,
+      "multiple_testing": 1,
+      "none": 1,
+      "provenance_gap": 3,
+      "regime_shift": 2,
+      "timestamp_ambiguity": 2,
+      "unit_mismatch": 2
+    },
+    "session_state": {
+      "approval_request": 2,
+      "blocked_dependency": 1,
+      "first_round": 4,
+      "later_round": 2,
+      "near_budget": 1,
+      "not_applicable": 1,
+      "repeated_check": 1
+    }
+  },
+  "holdout_proof": {
+    "group_sets_disjoint": true,
+    "holdout_group_count": 4,
+    "holdout_signatures_novel": true,
+    "registry_id": "benchmark_registry_550831b6c27ef46b",
+    "signature_dimensions": [
+      "analysis_family",
+      "behavior_family",
+      "artifact_mode",
+      "evidence_state",
+      "session_state",
+      "scientific_risks",
+      "requested_action",
+      "terminal_states",
+      "difficulty",
+      "available_checks"
+    ],
+    "split_manifest_id": "split_manifest_a05cd1d3627fb61c",
+    "structural_groups": {
+      "development": [
+        "group_load_inventory_overview",
+        "group_station_provenance_approval",
+        "group_timestamp_gap_refinement",
+        "group_weather_missingness_revision"
+      ],
+      "holdout": [
+        "group_distribution_interpretation_holdout",
+        "group_fuel_mix_leakage_rejection_holdout",
+        "group_panel_provenance_approval_holdout",
+        "group_weather_diurnality_check_holdout"
+      ],
+      "validation": [
+        "group_fixture_schema_interpretation",
+        "group_fuel_mix_correlation_rejection",
+        "group_seasonality_budget_stop",
+        "group_unavailable_coverage_report"
+      ]
+    },
+    "structural_signatures": {
+      "development": [
+        "07d382ae749d66a4",
+        "131cdedb610d51da",
+        "91dd6fc4341bf4f0",
+        "cc9a4b5e47a4235c"
+      ],
+      "holdout": [
+        "69a08115aeec8f30",
+        "bf5d7fd93c047f34",
+        "ca2e74325c566366",
+        "ec62fdd3b3dd3ae0"
+      ],
+      "validation": [
+        "29627d4886c398c6",
+        "4dacfcfddb04be5f",
+        "829618c49b13feee",
+        "c129a243ed0142d0"
+      ]
+    }
+  },
+  "policy_id": "adr13_structural_coverage_v1",
+  "registry_id": "benchmark_registry_550831b6c27ef46b",
+  "registry_source_sha256": "b54341577d8ce838970d66256e78a0a99b06d636d90f3814a2f90dc00b351355",
+  "report_id": "coverage_report_d7a5434b5b28708e",
+  "scenario_count": 12,
+  "schema_version": 1,
+  "split_difficulty_counts": {
+    "development": {
+      "ambiguous": 1,
+      "easy": 1,
+      "hard": 1,
+      "new": 1
+    },
+    "holdout": {
+      "ambiguous": 1,
+      "easy": 1,
+      "hard": 1,
+      "new": 1
+    },
+    "validation": {
+      "ambiguous": 1,
+      "easy": 1,
+      "hard": 1,
+      "new": 1
+    }
+  },
+  "split_scenario_counts": {
+    "development": 4,
+    "holdout": 4,
+    "validation": 4
+  },
+  "structural_group_count": 12
+}
