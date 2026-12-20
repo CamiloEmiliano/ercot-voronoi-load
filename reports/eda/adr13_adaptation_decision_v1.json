@@ -1,0 +1,37 @@
+{
+  "benchmark_version": "adr13_behavior_v1",
+  "classifications": [
+    {
+      "deterministic_guard": null,
+      "fine_tuning_eligible": false,
+      "observation": {
+        "affected_scenarios": 1,
+        "affected_structural_groups": 1,
+        "behaviorally_learnable": true,
+        "evidence_or_tool_gap": false,
+        "holdout_criteria_frozen": true,
+        "local_constraints_compatible": true,
+        "persists_across_prompt_variants": false,
+        "prompt_variants_tested": 2,
+        "representative_of_level_1_2_behavior": true,
+        "requires_current_project_state_in_weights": false,
+        "reviewed_examples": 3,
+        "scientific_reasoning_failure": false,
+        "smaller_prompt_control_or_config_remedy": true,
+        "validation_check": "scientific_safety"
+      },
+      "rationale": "A lower-maintenance prompt, validator, or model-configuration remedy is still available.",
+      "route": "prompt_revision"
+    }
+  ],
+  "criterion_eight_status": "no_tuned_candidate",
+  "decision_id": "adaptation_decision_6a4a420f7c33a729",
+  "outcome": "no_training",
+  "prompt_experiment_report_id": "prompt_experiment_234fac276bcc2c77",
+  "rationale": "Prompt revision resolved the only material validation gap and passed the frozen holdout gates; deterministic validation remains authoritative, so no fine-tuning candidate is justified.",
+  "rollback_prompt_candidate_id": "prompt_candidate_55313ccd7817558f",
+  "route": "no_adaptation",
+  "schema_version": 1,
+  "selected_prompt_candidate_id": "prompt_candidate_0ab27e303361d48c",
+  "tuned_candidate": null
+}
