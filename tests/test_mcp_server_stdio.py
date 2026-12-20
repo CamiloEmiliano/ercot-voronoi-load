@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import tempfile
@@ -10,11 +11,25 @@ pytest.importorskip("mcp")
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from bayes_demand_fcst.eda import (
+    AgentFact,
+    AgentResponse,
+    HumanDecision,
+    HumanDisposition,
+    HumanReview,
+    ProposedFollowUp,
+    make_run_id,
+    profile_parquet_artifact,
+    save_agent_response,
+    save_evidence_record,
+    save_human_review,
+)
 from bayes_demand_fcst.mcp_core.contracts import ResourceKind
 from bayes_demand_fcst.mcp_core.service import DirectInspectionService
 from bayes_demand_fcst.mcp_server import SERVER_NAME, SERVER_VERSION, create_server
 
 PROJECT_ROOT = Path(__file__).parents[1]
+FIXTURE_PATH = PROJECT_ROOT / "tests" / "fixtures" / "eda_panel.parquet"
 TOOL_CALLS = (
     ("get_project_overview", {}),
     ("get_pipeline_status", {}),
@@ -22,14 +37,82 @@ TOOL_CALLS = (
     ("inspect_artifact", {"artifact_id": "eda_panel_fixture"}),
     ("plan_affected_stages", {"stage_or_artifact_id": "build_station_metadata"}),
 )
+ALL_TOOL_NAMES = (
+    *(name for name, _ in TOOL_CALLS),
+    "get_eda_evidence",
+    "get_eda_review",
+)
+RESOURCE_TEMPLATES = (
+    "project://eda/runs/{run_id}/evidence",
+    "project://eda/runs/{run_id}/review",
+    "project://eda/checks/{check_id}",
+)
 
 
-async def _round_trip() -> None:
-    params = StdioServerParameters(
+def _server_params(project_root: Path) -> StdioServerParameters:
+    return StdioServerParameters(
         command=str(PROJECT_ROOT / ".venv" / "bin" / "python"),
         args=["-m", "bayes_demand_fcst.mcp_server"],
-        cwd=PROJECT_ROOT,
+        cwd=project_root,
+        env={"PYTHONPATH": str(PROJECT_ROOT / "src")},
     )
+
+
+def _persist_run(project_root: Path) -> tuple[DirectInspectionService, str]:
+    service = DirectInspectionService(project_root=project_root)
+    bundle = profile_parquet_artifact(FIXTURE_PATH, artifact_id="eda_panel_fixture")
+    run_id = make_run_id(bundle, code_revision="stage5-stdio")
+    run_dir = save_evidence_record(
+        service.reports_root,
+        bundle,
+        code_revision="stage5-stdio",
+        run_id=run_id,
+    )
+    finding_id = bundle.findings[0].finding_id
+    save_agent_response(
+        run_dir,
+        AgentResponse(
+            run_id=run_id,
+            artifact_id="eda_panel_fixture",
+            facts=(
+                AgentFact(
+                    statement="The persisted fixture contains deterministic findings.",
+                    finding_ids=(finding_id,),
+                ),
+            ),
+            hypotheses=(),
+            risks=(),
+            proposed_followups=(
+                ProposedFollowUp(
+                    proposal_id="proposal_gap_inspection",
+                    check_id="inspect_timestamp_gaps",
+                    parameters={"max_gap_hours": 6},
+                    rationale="The registered follow-up is bounded and evidence-linked.",
+                    finding_ids=(finding_id,),
+                ),
+            ),
+            stop_rationale="One bounded follow-up is sufficient.",
+        ),
+    )
+    save_human_review(
+        run_dir,
+        HumanReview(
+            run_id=run_id,
+            reviewer="fixture-reviewer",
+            reviewed_at_utc=datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc),
+            decisions=(
+                HumanDecision(
+                    proposal_id="proposal_gap_inspection",
+                    disposition=HumanDisposition.APPROVE,
+                    rationale="The proposal is bounded and evidence-linked.",
+                ),
+            ),
+        ),
+    )
+    return service, run_id
+
+
+async def _project_round_trip() -> None:
     direct_service = DirectInspectionService(project_root=PROJECT_ROOT)
     direct_results = {
         "get_project_overview": direct_service.get_project_overview().to_dict(),
@@ -46,17 +129,22 @@ async def _round_trip() -> None:
     }
 
     with tempfile.TemporaryFile(mode="w+") as errors:
-        async with stdio_client(params, errlog=errors) as (read_stream, write_stream):
+        async with stdio_client(_server_params(PROJECT_ROOT), errlog=errors) as (
+            read_stream,
+            write_stream,
+        ):
             async with ClientSession(read_stream, write_stream) as session:
                 initialized = await session.initialize()
                 tools = await session.list_tools()
                 resources = await session.list_resources()
+                templates = await session.list_resource_templates()
 
                 assert initialized.server_info.name == SERVER_NAME
                 assert initialized.server_info.version == SERVER_VERSION
-                assert [tool.name for tool in tools.tools] == [
-                    tool_name for tool_name, _ in TOOL_CALLS
-                ]
+                assert [tool.name for tool in tools.tools] == list(ALL_TOOL_NAMES)
+                assert [template.uri_template for template in templates.resource_templates] == list(
+                    RESOURCE_TEMPLATES
+                )
                 for tool in tools.tools:
                     annotations = tool.annotations
                     assert annotations is not None
@@ -80,28 +168,78 @@ async def _round_trip() -> None:
                 ).to_dict()
 
                 resource_result = await session.read_resource("project://overview")
-                assert len(resource_result.contents) == 1
                 content = resource_result.contents[0]
-                assert getattr(content, "mime_type", None) == "application/json"
                 assert json.loads(content.text) == direct_results["get_project_overview"]
 
         errors.seek(0)
         assert errors.read() == ""
 
 
-def test_stdio_server_discovers_and_round_trips_stage4_inspections() -> None:
-    asyncio.run(_round_trip())
+async def _eda_resource_round_trip(tmp_path: Path) -> None:
+    project_root = tmp_path / "project"
+    project_root.mkdir()
+    direct_service, run_id = _persist_run(project_root)
+    evidence_result = direct_service.get_eda_evidence(run_id).to_dict()
+    review_result = direct_service.get_eda_review(run_id).to_dict()
+    check_result = direct_service.inspect_check("inspect_timestamp_gaps").to_dict()
+
+    with tempfile.TemporaryFile(mode="w+") as errors:
+        async with stdio_client(_server_params(project_root), errlog=errors) as (
+            read_stream,
+            write_stream,
+        ):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                for tool_name, expected in (
+                    ("get_eda_evidence", evidence_result),
+                    ("get_eda_review", review_result),
+                ):
+                    result = await session.call_tool(tool_name, {"run_id": run_id})
+                    assert not result.is_error
+                    assert result.structured_content == expected
+
+                for uri, expected in (
+                    (
+                        f"project://eda/runs/{run_id}/evidence",
+                        evidence_result,
+                    ),
+                    (
+                        f"project://eda/runs/{run_id}/review",
+                        review_result,
+                    ),
+                    (
+                        "project://eda/checks/inspect_timestamp_gaps",
+                        check_result,
+                    ),
+                ):
+                    result = await session.read_resource(uri)
+                    assert len(result.contents) == 1
+                    content = result.contents[0]
+                    assert getattr(content, "mime_type", None) == "application/json"
+                    assert json.loads(content.text) == expected
+
+        errors.seek(0)
+        assert errors.read() == ""
 
 
-def test_server_factory_exposes_five_read_only_tools_and_one_resource() -> None:
+def test_stdio_server_discovers_and_round_trips_project_inspections() -> None:
+    asyncio.run(_project_round_trip())
+
+
+def test_stdio_server_round_trips_eda_tools_and_resources(tmp_path: Path) -> None:
+    asyncio.run(_eda_resource_round_trip(tmp_path))
+
+
+def test_server_factory_exposes_stage5_tools_and_resources() -> None:
     server = create_server(PROJECT_ROOT)
 
     assert server.name == SERVER_NAME
     assert server.version == SERVER_VERSION
-    assert [tool.name for tool in server._tool_manager.list_tools()] == [
-        tool_name for tool_name, _ in TOOL_CALLS
-    ]
+    assert [tool.name for tool in server._tool_manager.list_tools()] == list(ALL_TOOL_NAMES)
     assert len(server._resource_manager.list_resources()) == 1
+    assert [template.uri_template for template in server._resource_manager.list_templates()] == list(
+        RESOURCE_TEMPLATES
+    )
 
 
 def test_overview_contract_has_only_registered_static_ids() -> None:

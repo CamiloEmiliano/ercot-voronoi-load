@@ -69,9 +69,16 @@ is needed. Direct Python services, DVC commands, and notebooks remain usable
 without installing or starting an MCP client.
 
 The server currently exposes `get_project_overview`, `get_pipeline_status`,
-`get_data_contract`, `inspect_artifact`, and `plan_affected_stages`. All tools
-use stable registered IDs and remain read-only; affected-stage planning never
-invokes `dvc repro`.
+`get_data_contract`, `inspect_artifact`, `plan_affected_stages`,
+`get_eda_evidence`, and `get_eda_review`. All tools use stable registered IDs
+and remain read-only; affected-stage planning never invokes `dvc repro`.
+
+Compact Level 1 records are also discoverable as
+`project://eda/runs/{run_id}/evidence`,
+`project://eda/runs/{run_id}/review`, and registered check metadata as
+`project://eda/checks/{check_id}`. Evidence, model interpretation, and human
+review remain separate records; artifact and sampling file lists are represented
+by counts rather than local paths.
 
 ## Model summary
 

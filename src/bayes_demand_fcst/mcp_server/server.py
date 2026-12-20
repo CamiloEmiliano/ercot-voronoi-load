@@ -8,6 +8,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
+from bayes_demand_fcst.mcp_core.contracts import McpResult
 from bayes_demand_fcst.mcp_core.service import DirectInspectionService
 
 SERVER_NAME = "bayes-demand-fcst-read-only"
@@ -34,8 +35,8 @@ def create_server(project_root: Path) -> MCPServer:
         ),
         instructions=(
             "Use only registered project IDs. Treat returned deterministic fields as "
-            "evidence, do not infer mutations, and request human approval for all "
-            "scientific or data changes."
+            "evidence, distinguish model interpretation from human review, and do not "
+            "infer or execute approvals or data changes."
         ),
         version=SERVER_VERSION,
         log_level="WARNING",
@@ -103,6 +104,32 @@ def create_server(project_root: Path) -> MCPServer:
     def plan_affected_stages(stage_or_artifact_id: str) -> dict[str, object]:
         return service.plan_affected_stages(stage_or_artifact_id).to_dict()
 
+    @server.tool(
+        name="get_eda_evidence",
+        title="Get EDA evidence",
+        description=(
+            "Return compact deterministic findings and sampling metadata for one "
+            "persisted Level 1 EDA run."
+        ),
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def get_eda_evidence(run_id: str) -> dict[str, object]:
+        return service.get_eda_evidence(run_id).to_dict()
+
+    @server.tool(
+        name="get_eda_review",
+        title="Get EDA review",
+        description=(
+            "Return separately labeled model interpretation and immutable human "
+            "review for one Level 1 EDA run."
+        ),
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def get_eda_review(run_id: str) -> dict[str, object]:
+        return service.get_eda_review(run_id).to_dict()
+
     @server.resource(
         "project://overview",
         name="Bayes demand forecast project overview",
@@ -111,15 +138,49 @@ def create_server(project_root: Path) -> MCPServer:
         mime_type="application/json",
     )
     def project_overview() -> str:
-        return json.dumps(
-            service.get_project_overview().to_dict(),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-            allow_nan=False,
-        )
+        return _resource_json(service.get_project_overview())
+
+    @server.resource(
+        "project://eda/runs/{run_id}/evidence",
+        name="Level 1 EDA evidence",
+        title="EDA evidence",
+        description="Compact deterministic evidence for one persisted EDA run.",
+        mime_type="application/json",
+    )
+    def eda_evidence(run_id: str) -> str:
+        return _resource_json(service.get_eda_evidence(run_id))
+
+    @server.resource(
+        "project://eda/runs/{run_id}/review",
+        name="Level 1 EDA review",
+        title="EDA model interpretation and human review",
+        description="Separated model interpretation and human review records.",
+        mime_type="application/json",
+    )
+    def eda_review(run_id: str) -> str:
+        return _resource_json(service.get_eda_review(run_id))
+
+    @server.resource(
+        "project://eda/checks/{check_id}",
+        name="Registered read-only check metadata",
+        title="Registered check metadata",
+        description="Parameter, artifact, budget, and interpretation limits for one check.",
+        mime_type="application/json",
+    )
+    def eda_check(check_id: str) -> str:
+        return _resource_json(service.inspect_check(check_id))
 
     return server
+
+
+def _resource_json(result: McpResult) -> str:
+    return json.dumps(
+        result.to_dict(),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    )
 
 
 def main() -> None:

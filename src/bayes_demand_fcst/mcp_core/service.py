@@ -18,6 +18,12 @@ from .contracts import (
     ResourceKind,
     make_mcp_result,
 )
+from .eda_resources import (
+    EdaResourceError,
+    MAX_EDA_RECORD_FILE_BYTES,
+    compact_evidence_record,
+    compact_review_record,
+)
 from .dvc_readonly import (
     DvcCommandError,
     DvcInspection,
@@ -344,40 +350,131 @@ class DirectInspectionService:
             ),
         )
 
-    def inspect_report(self, report_id: str) -> McpResult:
-        """Return a compact Level 1 report summary by validated run ID."""
+    def get_eda_evidence(self, report_id: str) -> McpResult:
+        """Return compact deterministic evidence for one Level 1 EDA run."""
+        record, error = self._load_report_record(report_id)
+        if error is not None:
+            return error
+        assert record is not None
+        try:
+            value, artifact_id, references, warnings = compact_evidence_record(
+                record, expected_run_id=report_id
+            )
+        except EdaResourceError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.REPORT,
+                resource_id=report_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered EDA evidence record is invalid.",
+            )
+        return make_mcp_result(
+            status=McpResultStatus.WARNING if warnings else McpResultStatus.OK,
+            resource_kind=ResourceKind.REPORT,
+            resource_id=report_id,
+            artifact_id=artifact_id,
+            value=value,
+            evidence=references,
+            warnings=warnings,
+        )
+
+    def get_eda_review(self, report_id: str) -> McpResult:
+        """Return separated model interpretation and human review records."""
+        record, error = self._load_report_record(report_id)
+        if error is not None:
+            return error
+        assert record is not None
+        try:
+            value, artifact_id, warnings, unresolved, approval_required = (
+                compact_review_record(record, expected_run_id=report_id)
+            )
+        except EdaResourceError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.REPORT,
+                resource_id=report_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered EDA review record is invalid.",
+            )
+        review_status = cast(str, value["review_status"])
+        status = {
+            "reviewed": McpResultStatus.OK,
+            "pending_human_review": McpResultStatus.WARNING,
+            "not_started": McpResultStatus.BLOCKED,
+        }[review_status]
+        return make_mcp_result(
+            status=status,
+            resource_kind=ResourceKind.REPORT,
+            resource_id=report_id,
+            artifact_id=artifact_id,
+            value=value,
+            evidence=(
+                {
+                    "source": "bayes_demand_fcst.eda.records.load_run_record",
+                    "resource_id": report_id,
+                    "review_status": review_status,
+                },
+            ),
+            warnings=warnings,
+            unresolved_decisions=unresolved,
+            approval_required=approval_required,
+        )
+
+    def _load_report_record(
+        self, report_id: str
+    ) -> tuple[dict[str, object] | None, McpResult | None]:
+        """Load one Level 1 record through the fixed path boundary."""
         invalid = self._invalid_result(ResourceKind.REPORT, report_id)
         if invalid is not None:
-            return invalid
+            return None, invalid
         if not self.registry.accepts(ResourceKind.REPORT, report_id):
-            return self._id_error_result(
+            return None, self._id_error_result(
                 resource_kind=ResourceKind.REPORT,
                 resource_id=_INVALID_INPUT_ID,
                 code=McpErrorCode.INVALID_RESOURCE_ID,
                 message="The requested resource ID is malformed.",
             )
-
         try:
             run_dir = self._boundary.resolve_child(self.reports_root, report_id)
             for filename in ("evidence.json", "agent_response.json", "human_review.json"):
-                self._boundary.resolve_existing_path(run_dir / filename)
+                path = self._boundary.resolve_existing_path(run_dir / filename)
+                if path.exists() and path.stat().st_size > MAX_EDA_RECORD_FILE_BYTES:
+                    return None, self._id_error_result(
+                        resource_kind=ResourceKind.REPORT,
+                        resource_id=report_id,
+                        code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                        message="The registered EDA record exceeds its file size limit.",
+                    )
+            record = load_run_record(run_dir)
         except PathBoundaryError:
-            return self._id_error_result(
+            return None, self._id_error_result(
                 resource_kind=ResourceKind.REPORT,
                 resource_id=report_id,
                 code=McpErrorCode.PATH_ESCAPE,
                 message="The registered path escapes the project root.",
             )
-        try:
-            record = load_run_record(run_dir)
-            summary, artifact_id, evidence, warnings = _summarize_report(record)
-        except (FileNotFoundError, NotADirectoryError):
-            return self._id_error_result(
+        except (FileNotFoundError, NotADirectoryError, OSError):
+            return None, self._id_error_result(
                 resource_kind=ResourceKind.REPORT,
                 resource_id=report_id,
                 code=McpErrorCode.RESOURCE_UNAVAILABLE,
                 message="The requested resource is unavailable.",
             )
+        except (ValueError, TypeError):
+            return None, self._id_error_result(
+                resource_kind=ResourceKind.REPORT,
+                resource_id=report_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered resource record is invalid.",
+            )
+        return cast(dict[str, object], record), None
+
+    def inspect_report(self, report_id: str) -> McpResult:
+        """Return a compact Level 1 report summary by validated run ID."""
+        record, error = self._load_report_record(report_id)
+        if error is not None:
+            return error
+        assert record is not None
+        try:
+            summary, artifact_id, evidence, warnings = _summarize_report(record)
         except (ValueError, TypeError):
             return self._id_error_result(
                 resource_kind=ResourceKind.REPORT,
@@ -385,7 +482,6 @@ class DirectInspectionService:
                 code=McpErrorCode.INVALID_RESOURCE_RECORD,
                 message="The registered resource record is invalid.",
             )
-
         return make_mcp_result(
             status=McpResultStatus.WARNING if warnings else McpResultStatus.OK,
             resource_kind=ResourceKind.REPORT,
@@ -579,6 +675,12 @@ def _summarize_report(
     artifact = _json_object(evidence.get("artifact"), field="evidence.artifact")
     artifact_id = _text(artifact.get("artifact_id"), field="evidence.artifact.artifact_id")
     sampling = _json_object(evidence.get("sampling"), field="evidence.sampling")
+    sampling_summary = dict(sampling)
+    selected_files = _json_list(
+        sampling_summary.pop("selected_files", []),
+        field="evidence.sampling.selected_files",
+    )
+    sampling_summary["selected_file_count"] = len(selected_files)
     findings = _json_list(evidence.get("findings"), field="evidence.findings")
     finding_ids = tuple(
         _text(_json_object(finding, field="evidence.finding").get("finding_id"), field="finding_id")
@@ -595,7 +697,7 @@ def _summarize_report(
         "code_revision": code_revision,
         "finding_count": len(finding_ids),
         "finding_ids": list(bounded_ids),
-        "sampling": sampling,
+        "sampling": sampling_summary,
         "executed_check_count": len(executed_checks),
         "figure_count": len(figures),
         "has_agent_response": record.get("agent_response") is not None,
