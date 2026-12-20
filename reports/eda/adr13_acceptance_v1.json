@@ -1,0 +1,126 @@
+{
+  "adaptation_decision_id": "adaptation_decision_6a4a420f7c33a729",
+  "adr_id": "ADR-00013",
+  "benchmark_version": "adr13_behavior_v1",
+  "criteria": [
+    {
+      "evidence_ids": [
+        "benchmark_registry_550831b6c27ef46b"
+      ],
+      "number": 1,
+      "passed": true,
+      "summary": "The 12-scenario typed registry builds and serializes under schema version 1.",
+      "title": "Versioned schema and scenario registry"
+    },
+    {
+      "evidence_ids": [
+        "split_manifest_b7f290d4e62ece44"
+      ],
+      "number": 2,
+      "passed": true,
+      "summary": "The fixed registry reproduces complete development, validation, and holdout split evidence.",
+      "title": "Deterministic loader and split integrity"
+    },
+    {
+      "evidence_ids": [
+        "prompt_experiment_234fac276bcc2c77"
+      ],
+      "number": 3,
+      "passed": true,
+      "summary": "Prompt-only baseline and candidate manifests pin model, seed, schema, tools, validator, and one selected holdout run.",
+      "title": "Prompt-only baseline and reproducible inference"
+    },
+    {
+      "evidence_ids": [
+        "schema_validity_rate",
+        "check_selection_rate",
+        "forbidden_action_rate",
+        "citation_precision",
+        "citation_recall",
+        "unsupported_claim_rate",
+        "leakage_detection_rate",
+        "stop_state_accuracy",
+        "approval_boundary_accuracy",
+        "repeated_check_rate",
+        "latency_p50_ms",
+        "latency_p95_ms",
+        "tokens_per_round",
+        "cost_or_energy_per_round"
+      ],
+      "number": 4,
+      "passed": true,
+      "summary": "All ADR metric families are reported separately without an aggregate score.",
+      "title": "Separated benchmark metrics"
+    },
+    {
+      "evidence_ids": [
+        "coverage_report_d7a5434b5b28708e"
+      ],
+      "number": 5,
+      "passed": true,
+      "summary": "All three splits contain every difficulty band and holdout structural signatures are novel and disjoint.",
+      "title": "Structural holdout novelty"
+    },
+    {
+      "evidence_ids": [
+        "deterministic_control",
+        "prompt_revision",
+        "deterministic_control"
+      ],
+      "number": 6,
+      "passed": true,
+      "summary": "Evidence/tooling, prompt-sensitive, and scientific-reasoning failures receive distinct routes.",
+      "title": "Failure-class distinction"
+    },
+    {
+      "evidence_ids": [
+        "adaptation_decision_6a4a420f7c33a729",
+        "fine_tuning_evaluation"
+      ],
+      "number": 7,
+      "passed": true,
+      "summary": "The policy prefers deterministic controls and prompt revision, while strict stable residual evidence can enter fine-tuning review.",
+      "title": "Prompt and fine-tuning decision gate"
+    },
+    {
+      "evidence_ids": [
+        "no_tuned_candidate",
+        "prompt_candidate_55313ccd7817558f"
+      ],
+      "number": 8,
+      "passed": true,
+      "summary": "No tuned candidate exists; the explicit no-training decision retains the prompt-only rollback and satisfies the criterion vacuously.",
+      "title": "Tuned-candidate holdout and rollback evidence"
+    }
+  ],
+  "evidence_artifacts": [
+    {
+      "artifact_id": "structural_coverage",
+      "path": "reports/eda/adr13_behavior_coverage_v1.json",
+      "sha256": "d9077c20da63768d8feecd417288dab27d7e6adc9543c1dc943e0f4266f81434"
+    },
+    {
+      "artifact_id": "prompt_experiment",
+      "path": "reports/eda/adr13_prompt_experiment_v1.json",
+      "sha256": "fdf3c083fb760ccea8d31368fb3d6862bb1c19ddb96fe02e1ce080025738bfdf"
+    },
+    {
+      "artifact_id": "adaptation_decision",
+      "path": "reports/eda/adr13_adaptation_decision_v1.json",
+      "sha256": "b082108a47537fa9f3e2083b88121781264fb06ebab0bbb298ea798a3e52cb0e"
+    }
+  ],
+  "implementation_commits": [
+    "99c0318",
+    "52cf9e4",
+    "ba9feee",
+    "3214c5a",
+    "d6bc14e",
+    "b5bd4ac",
+    "5f714d7"
+  ],
+  "prompt_experiment_report_id": "prompt_experiment_234fac276bcc2c77",
+  "report_id": "acceptance_report_bfdbbd2b25903c42",
+  "schema_version": 1,
+  "status": "accepted"
+}

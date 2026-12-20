@@ -3,10 +3,10 @@
 - **ADR ID**: ADR-00013
 - **Filename**: `ADR-00013-agentic-eda-behavior-benchmark----------.md`
 - **Date**: 2026-11-29
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
 - **Target Subsystem**: Agentic EDA benchmark scenarios, model evaluation, prompt iteration, and prompt-versus-fine-tuning decision gates (`src/bayes_demand_fcst/eda/`, benchmark assets, `tests/`, `reports/eda/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md)
-- **Linked Commits**: —
+- **Linked Commits**: `99c0318`, `52cf9e4`, `ba9feee`, `3214c5a`, `d6bc14e`, `b5bd4ac`, `5f714d7`
 
 ---
 
@@ -206,3 +206,9 @@ This ADR may be accepted when:
 - **Positive / Guarantees**: gives prompt engineering and fine-tuning a common evidence standard; exposes systematic model failures rather than isolated examples; supports local-model comparison; prevents benchmark contamination; provides a defensible promotion gate for [`ADR-00014`](ADR-00014-agentic-eda-cartography-and-sft---------.md).
 - **Negative / Trade-offs**: requires ongoing benchmark curation, taxonomy maintenance, hidden-holdout discipline, and repeated inference runs; structural scenario labels may be subjective and require adjudication.
 - **Deferred**: preference optimization, RLAIF, multi-agent judging, online feedback collection, and production-scale model serving are outside this ADR and require separate evidence and control decisions.
+
+## 8. Acceptance Record
+- **Accepted Date**: 2026-12-20
+- **Mechanical Decision**: [`adr13_acceptance_v1.json`](../../reports/eda/adr13_acceptance_v1.json) reports all eight criteria as passed under schema version 1.
+- **Benchmark Evidence**: [`adr13_behavior_coverage_v1.json`](../../reports/eda/adr13_behavior_coverage_v1.json) proves balanced structural coverage and disjoint novel holdouts; [`adr13_prompt_experiment_v1.json`](../../reports/eda/adr13_prompt_experiment_v1.json) records the prompt-only comparison and one selected holdout evaluation.
+- **Adaptation Outcome**: [`adr13_adaptation_decision_v1.json`](../../reports/eda/adr13_adaptation_decision_v1.json) records an explicit no-training decision because the prompt revision removed the material validation gap and preserved all safety gates. Criterion 8 is therefore satisfied without a tuned candidate, with rollback pinned to the prompt-only baseline.

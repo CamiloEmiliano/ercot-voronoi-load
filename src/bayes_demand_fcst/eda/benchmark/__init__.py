@@ -24,6 +24,15 @@ from .contracts import (
     make_benchmark_run_id,
     make_scenario_id,
 )
+from .acceptance import (
+    AcceptanceError,
+    AcceptanceEvidenceArtifact,
+    AcceptanceState,
+    BenchmarkAcceptanceCriterion,
+    BenchmarkAcceptanceReport,
+    IMPLEMENTATION_COMMITS,
+    build_reference_acceptance_report,
+)
 from .adaptation import (
     AdaptationError,
     AdaptationOutcome,
@@ -113,6 +122,9 @@ from .replay import (
 )
 
 __all__ = [
+    "AcceptanceError",
+    "AcceptanceEvidenceArtifact",
+    "AcceptanceState",
     "AdaptationError",
     "AdaptationOutcome",
     "AdaptationPolicy",
@@ -123,6 +135,8 @@ __all__ = [
     "BENCHMARK_REGISTRY_SCHEMA_VERSION",
     "BENCHMARK_RUN_ID_PATTERN",
     "BENCHMARK_SCHEMA_VERSION",
+    "BenchmarkAcceptanceCriterion",
+    "BenchmarkAcceptanceReport",
     "BenchmarkAdaptationClassification",
     "BenchmarkAdaptationDecision",
     "BenchmarkClaim",
@@ -172,6 +186,7 @@ __all__ = [
     "DeterministicPromptProvider",
     "DifficultyBand",
     "EvidenceState",
+    "IMPLEMENTATION_COMMITS",
     "MetricFamily",
     "PromptContaminationError",
     "PromptExperimentReport",
@@ -190,6 +205,7 @@ __all__ = [
     "TunedCandidateRegressionRow",
     "STRUCTURAL_GROUP_ID_PATTERN",
     "build_benchmark_run_manifest",
+    "build_reference_acceptance_report",
     "build_reference_adaptation_decision",
     "build_reference_benchmark_load",
     "build_reference_benchmark_registry",
