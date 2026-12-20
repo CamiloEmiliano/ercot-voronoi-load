@@ -56,6 +56,18 @@ pytest
 .venv/bin/dvc dag
 ```
 
+## Local MCP client
+
+The repository includes `.vscode/mcp.json` for VS Code's local MCP client. It
+starts the `bayes_demand_fcst.mcp_server` module from `.venv/bin/python` over
+stdio, with the workspace root fixed as its working directory. The server is
+read-only and opens no network listener.
+
+The MCP SDK is optional and pinned to `mcp==2.4.0`. Install the client extra
+with `pip install --no-build-isolation -e '.[mcp]'` when the local MCP server
+is needed. Direct Python services, DVC commands, and notebooks remain usable
+without installing or starting an MCP client.
+
 ## Model summary
 
 The forecasting model will be added after the real data contracts are stable.

@@ -22,6 +22,7 @@ class ResourceKind(StrEnum):
     REPORT = "report"
     SESSION = "session"
     PIPELINE = "pipeline"
+    PROJECT = "project"
 
 
 class McpResultStatus(StrEnum):

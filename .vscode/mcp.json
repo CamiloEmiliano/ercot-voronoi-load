@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "bayes-demand-fcst-read-only": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "args": [
+        "-m",
+        "bayes_demand_fcst.mcp_server"
+      ],
+      "cwd": "${workspaceFolder}"
+    }
+  }
+}

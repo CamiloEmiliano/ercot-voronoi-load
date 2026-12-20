@@ -75,6 +75,33 @@ class DirectInspectionService:
         """Return registered check metadata without executing the check."""
         return self._inspect_static(ResourceKind.CHECK, check_id)
 
+    def get_project_overview(self) -> McpResult:
+        """Return compact registry metadata without inspecting project state."""
+        return make_mcp_result(
+            status=McpResultStatus.OK,
+            resource_kind=ResourceKind.PROJECT,
+            resource_id="overview",
+            value={
+                "schema_version": 1,
+                "project": "bayes_demand_fcst",
+                "read_only": True,
+                "artifact_ids": list(self.registry.list_ids(ResourceKind.ARTIFACT)),
+                "contract_ids": list(self.registry.list_ids(ResourceKind.CONTRACT)),
+                "check_ids": list(self.registry.list_ids(ResourceKind.CHECK)),
+                "pipeline_inspection_ids": list(
+                    self.registry.list_ids(ResourceKind.PIPELINE)
+                ),
+                "report_id_policy": self.registry.policy(ResourceKind.REPORT).to_dict(),
+                "session_id_policy": self.registry.policy(ResourceKind.SESSION).to_dict(),
+            },
+            evidence=(
+                {
+                    "source": "bayes_demand_fcst.mcp_core.registry.ResourceRegistry",
+                    "resource_id": "overview",
+                },
+            ),
+        )
+
     def inspect_dvc(self, inspection: DvcInspection) -> McpResult:
         """Run one fixed read-only DVC inspection and return a bounded result."""
         if not isinstance(inspection, DvcInspection):

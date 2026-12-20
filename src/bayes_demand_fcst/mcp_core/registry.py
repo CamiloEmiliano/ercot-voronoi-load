@@ -92,6 +92,12 @@ class ResourceRegistry:
 
     def policy(self, resource_kind: ResourceKind) -> ResourceIdPolicy:
         """Return the authoritative ID policy for a resource category."""
+        if resource_kind is ResourceKind.PROJECT:
+            return ResourceIdPolicy(
+                resource_kind=resource_kind,
+                authority="bayes_demand_fcst.mcp_core.service",
+                static_ids=("overview",),
+            )
         if resource_kind is ResourceKind.ARTIFACT:
             return ResourceIdPolicy(
                 resource_kind=resource_kind,
