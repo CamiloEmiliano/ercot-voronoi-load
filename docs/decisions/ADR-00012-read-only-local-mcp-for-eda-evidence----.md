@@ -3,10 +3,11 @@
 - **ADR ID**: ADR-00012
 - **Filename**: `ADR-00012-read-only-local-mcp-for-eda-evidence----.md`
 - **Date**: 2026-11-29
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-20 UTC
 - **Target Subsystem**: Level 3 local read-only MCP service for deterministic project status, contracts, validation results, and accepted EDA evidence (`src/`, `tests/`, notebook-facing adapters, local client configuration)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md)
-- **Linked Commits**: —
+- **Linked Commits**: [`6dd06e3`](../../src/bayes_demand_fcst/mcp_core/contracts.py), [`bec9762`](../../src/bayes_demand_fcst/mcp_core/paths.py), [`fbe4416`](../../src/bayes_demand_fcst/mcp_server/server.py), [`d01f4e1`](../../src/bayes_demand_fcst/mcp_core/project_inspection.py), [`6c9bf92`](../../src/bayes_demand_fcst/mcp_core/eda_resources.py), [`f511fd2`](../../src/bayes_demand_fcst/mcp_core/session_checks.py), [`4eeac03`](../../src/bayes_demand_fcst/mcp_server/audit.py)
 
 ---
 
@@ -115,6 +116,27 @@ Cross-session privilege inheritance, automatic budget extension, and model-selec
 The project MUST remain fully usable when the MCP server or client is unavailable. Direct Python services and notebook paths remain authoritative implementation surfaces.
 
 The MCP server is a compatibility and discovery layer. It MUST match direct invocation of the underlying deterministic services on fixed fixtures, and changes to those services MUST be testable without MCP transport.
+
+### H. Incremental Delivery Plan
+An initial ADR defines architecture and acceptance conditions; implementation stages may be added after the dependencies and repository constraints are known. This plan is a pre-implementation refinement made after [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md) and [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md) established deterministic evidence, registered checks, session authorization, and restart-safe records. It refines the delivery sequence without changing the decision, acceptance criteria, or read-only guarantees above.
+
+The stages below define dependency and evidence boundaries, not calendar commitments. Each stage should remain independently reviewable and produce a reasonably sized commit.
+
+| Stage | Implementation Slice | Exit Evidence and Commit Boundary |
+|---|---|---|
+| 1. Direct service and ID contracts | Define typed MCP result/error schemas and stable artifact, contract, check, report, and session IDs; expose narrow Python-callable inspection services for the first supported resources without MCP transport. | Fixed fixtures produce deterministic direct-service results; unknown IDs and unsupported inputs fail closed; the existing project remains fully usable without MCP. |
+| 2. Path and execution boundary | Add fixed project-root resolution, path-traversal and symlink-escape rejection, allowlisted artifact/report lookup, bounded DVC subprocess wrappers, timeouts, and output caps. | Adversarial path and timeout tests pass; no generic file, shell, Python, SQL, DVC reproduction, or network execution is reachable. |
+| 3. Stdio server and discovery | Add the pinned MCP SDK dependency, local stdio entry point, server metadata, typed tool/resource registration, and one supported local client configuration. | A test client discovers the server and invokes a minimal non-session inspection over stdio; no network listener is opened. |
+| 4. Project inspection tools | Implement `get_pipeline_status`, `get_data_contract`, `inspect_artifact`, and affected-stage planning over the Stage 1-2 services. | MCP responses match direct Python/DVC inspection on fixed fixtures, include stable status/error codes, and remain bounded and read-only. |
+| 5. Level 1 EDA resources | Expose compact evidence/review resources and registered read-only check metadata from accepted Level 1/2 records without embedding raw data or notebooks. | Finding IDs, evidence references, review records, sampling metadata, and interpretation limits agree with direct Level 1 and Level 2 service results. |
+| 6. Level 2 authorized check integration | Add `run_registered_readonly_check` only through the accepted Level 2 authorization, registry, executor, budget, and stopping contracts; reject requests that lack or exceed a valid session. | Fixture sessions prove MCP cannot expand tools, artifacts, budgets, or privileges; successful MCP checks match direct `SessionService` execution. |
+| 7. Security, audit, and client parity | Add invocation audit records, bounded response/error serialization, malformed-input and symlink/path tests, oversized-output checks, subprocess-timeout tests, direct-vs-MCP parity tests, and optional bounded prompt templates. | Security tests pass, invocations are traceable without secrets/raw data, and absence of the MCP server does not affect direct Python or Marimo paths. |
+| 8. Acceptance closeout | Run focused and full validation, exercise one supported client over stdio, confirm Pylance remains clean and every acceptance criterion/guardrail has evidence, update linked commits, and mark ADR-00012 accepted. | All acceptance criteria are demonstrated, no write-capable tool exists, the project remains optional-MCP, and the registry records the accepted lifecycle state. |
+
+### I. Acceptance Record
+ADR-00012 was accepted on 2026-12-20 after all eight delivery stages completed. Acceptance evidence includes transport-independent typed result and stable ID contracts; a fixed project-root and symlink boundary; bounded read-only DVC inspection; one pinned local stdio server and VS Code client configuration; semantic pipeline, contract, artifact, and affected-stage inspection; compact Level 1 evidence/review/check resources; Level 2 execution through persisted session authorization, exact revision checks, immutable budgets, and append-only records; and bounded sanitized invocation audit with exact per-tool input validation.
+
+The focused direct/core/server MCP suite passed 104 tests. The supported stdio client discovered the complete tool/resource surface and completed project-inspection, EDA evidence/review, authorized Level 2, audit, and adversarial round trips. The complete 435-test repository inventory passed in disjoint validation partitions totaling 95, 141, 94, and 105 tests with no failures. Pylance reports no workspace errors, `pip check` reports no broken requirements, and the accepted Marimo Level 2 client passes `marimo check`. Direct Python services also completed with MCP imports blocked, demonstrating that the SDK and client remain optional. Mutation and privilege-escalation tests cover raw/interim/processed artifacts, DVC state, malformed IDs, traversal, symlink escape, output and subprocess limits, unknown tools, stale sessions, unauthorized checks, budget expansion, and local-path/secret redaction.
 
 ## 5. Acceptance Criteria
 ADR-00012 may be accepted only when all of the following are demonstrated:
