@@ -9,7 +9,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from bayes_demand_fcst.mcp_core.contracts import McpResult
+from bayes_demand_fcst.mcp_core.paths import ProjectBoundary
 from bayes_demand_fcst.mcp_core.service import DirectInspectionService
+from bayes_demand_fcst.mcp_server.audit import InvocationAuditMiddleware, InvocationAuditRecorder
 
 SERVER_NAME = "bayes-demand-fcst-read-only"
 SERVER_TITLE = "Bayes Demand Forecast Read-Only"
@@ -34,6 +36,9 @@ READ_ONLY_ANNOTATIONS = ToolAnnotations(
 def create_server(project_root: Path) -> MCPServer:
     """Create one stdio-capable server fixed to an existing project root."""
     service = DirectInspectionService(project_root=project_root)
+    audit_middleware = InvocationAuditMiddleware(
+        InvocationAuditRecorder(boundary=ProjectBoundary(project_root))
+    )
     server = MCPServer(
         name=SERVER_NAME,
         title=SERVER_TITLE,
@@ -48,6 +53,7 @@ def create_server(project_root: Path) -> MCPServer:
         ),
         version=SERVER_VERSION,
         log_level="WARNING",
+        middleware=(audit_middleware,),
     )
 
     @server.tool(

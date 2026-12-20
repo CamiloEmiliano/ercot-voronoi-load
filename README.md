@@ -85,6 +85,12 @@ Compact Level 1 records are also discoverable as
 review remain separate records; artifact and sampling file lists are represented
 by counts rather than local paths.
 
+Tool and resource invocations are recorded as bounded, rotated JSONL under
+`reports/mcp_audit/`. Records contain only method, target, allowlisted IDs,
+field names, result status, timing, and bounded response size. Raw arguments,
+parameter values, paths, payloads, secrets, and tracebacks are not recorded. A
+successful audit-start write is required before a tool or resource handler runs.
+
 ## Model summary
 
 The forecasting model will be added after the real data contracts are stable.

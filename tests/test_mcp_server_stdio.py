@@ -11,6 +11,7 @@ pytest.importorskip("mcp")
 
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
+from mcp.shared.exceptions import MCPError
 
 from bayes_demand_fcst.eda import (
     AgentFact,
@@ -28,8 +29,10 @@ from bayes_demand_fcst.eda import (
 )
 from bayes_demand_fcst.eda.session_service import SessionService
 from bayes_demand_fcst.mcp_core.contracts import ResourceKind
+from bayes_demand_fcst.mcp_core.paths import ProjectBoundary
 from bayes_demand_fcst.mcp_core.service import DirectInspectionService
 from bayes_demand_fcst.mcp_server import SERVER_NAME, SERVER_VERSION, create_server
+from bayes_demand_fcst.mcp_server.audit import InvocationAuditRecorder
 
 PROJECT_ROOT = Path(__file__).parents[1]
 FIXTURE_PATH = PROJECT_ROOT / "tests" / "fixtures" / "eda_panel.parquet"
@@ -116,8 +119,31 @@ def _persist_run(project_root: Path) -> tuple[DirectInspectionService, str]:
     return service, run_id
 
 
-async def _project_round_trip() -> None:
-    direct_service = DirectInspectionService(project_root=PROJECT_ROOT)
+def _project_with_fake_dvc(tmp_path: Path) -> Path:
+    project_root = tmp_path / "project"
+    project_root.mkdir()
+    shutil.copyfile(PROJECT_ROOT / "dvc.yaml", project_root / "dvc.yaml")
+    fixture = project_root / "tests" / "fixtures" / "eda_panel.parquet"
+    fixture.parent.mkdir(parents=True)
+    shutil.copyfile(FIXTURE_PATH, fixture)
+    executable = project_root / ".venv" / "bin" / "dvc"
+    executable.parent.mkdir(parents=True)
+    executable.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "if sys.argv[1] == 'status':\n"
+        "    print('{}')\n"
+        "elif sys.argv[1] == 'dag':\n"
+        "    print('flowchart TD')\n"
+        "else:\n"
+        "    raise SystemExit(2)\n",
+        encoding="utf-8",
+    )
+    executable.chmod(0o700)
+    return project_root
+
+async def _project_round_trip(project_root: Path) -> None:
+    direct_service = DirectInspectionService(project_root=project_root)
     direct_results = {
         "get_project_overview": direct_service.get_project_overview().to_dict(),
         "get_pipeline_status": direct_service.get_pipeline_status().to_dict(),
@@ -133,7 +159,7 @@ async def _project_round_trip() -> None:
     }
 
     with tempfile.TemporaryFile(mode="w+") as errors:
-        async with stdio_client(_server_params(PROJECT_ROOT), errlog=errors) as (
+        async with stdio_client(_server_params(project_root), errlog=errors) as (
             read_stream,
             write_stream,
         ):
@@ -178,6 +204,27 @@ async def _project_round_trip() -> None:
                 resource_result = await session.read_resource("project://overview")
                 content = resource_result.contents[0]
                 assert json.loads(content.text) == direct_results["get_project_overview"]
+
+        recorder = InvocationAuditRecorder(boundary=ProjectBoundary(project_root))
+        records = recorder.read_records()
+        assert len(records) == 14
+        assert [record["phase"] for record in records] == [
+            phase for _ in range(7) for phase in ("started", "completed")
+        ]
+        assert all(record["method"] in {"tools/call", "resources/read"} for record in records)
+        assert all(record["response_bytes"] >= 0 for record in records[1::2])
+        assert any(record["target"] == "get_pipeline_status" for record in records)
+        assert any(record["target"] == "project_overview" for record in records)
+        unavailable = [
+            record
+            for record in records
+            if record.get("phase") == "completed"
+            and record.get("result_status") == "unavailable"
+        ]
+        assert len(unavailable) == 1
+        assert unavailable[0]["error_code"] == "unknown_resource_id"
+        encoded = "\n".join(json.dumps(record, sort_keys=True) for record in records)
+        assert "unknown_contract" not in encoded
 
         errors.seek(0)
         assert errors.read() == ""
@@ -226,12 +273,122 @@ async def _eda_resource_round_trip(tmp_path: Path) -> None:
                     assert getattr(content, "mime_type", None) == "application/json"
                     assert json.loads(content.text) == expected
 
+        recorder = InvocationAuditRecorder(boundary=ProjectBoundary(project_root))
+        records = recorder.read_records()
+        assert len(records) == 10
+        assert [record["phase"] for record in records] == [
+            phase for _ in range(5) for phase in ("started", "completed")
+        ]
+        assert all(record.get("result_status") == "ok" for record in records[1::2])
+        encoded = "\n".join(json.dumps(record, sort_keys=True) for record in records)
+        assert run_id in encoded
+        assert str(project_root) not in encoded
+        assert "selected_files" not in encoded
+
         errors.seek(0)
         assert errors.read() == ""
 
 
-def test_stdio_server_discovers_and_round_trips_project_inspections() -> None:
-    asyncio.run(_project_round_trip())
+async def _adversarial_protocol_round_trip(tmp_path: Path) -> None:
+    project_root = _project_with_fake_dvc(tmp_path)
+    executable = project_root / ".venv" / "bin" / "dvc"
+    outside = tmp_path / "outside.parquet"
+    artifact = project_root / "tests" / "fixtures" / "eda_panel.parquet"
+    outside.write_bytes(artifact.read_bytes())
+    attempted_path = "../../super-secret-artifact"
+    unknown_tool = "super_secret_tool_name"
+    extra_secret = "super-secret-extra-field-value"
+
+    with tempfile.TemporaryFile(mode="w+") as errors:
+        async with stdio_client(_server_params(project_root), errlog=errors) as (
+            read_stream,
+            write_stream,
+        ):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+
+                executable.write_text(
+                    "#!/usr/bin/env python3\n"
+                    "import sys\n"
+                    "sys.stdout.write('x' * 1100000)\n",
+                    encoding="utf-8",
+                )
+                executable.chmod(0o700)
+                oversized = await session.call_tool("get_pipeline_status", {})
+                assert not oversized.is_error
+                assert oversized.structured_content["status"] == "error"
+                assert oversized.structured_content["error"]["code"] == (
+                    "output_limit_exceeded"
+                )
+
+                executable.unlink()
+                unavailable = await session.call_tool("get_pipeline_status", {})
+                assert not unavailable.is_error
+                assert unavailable.structured_content["status"] == "unavailable"
+                assert unavailable.structured_content["error"]["code"] == (
+                    "dependency_unavailable"
+                )
+
+                traversal = await session.call_tool(
+                    "inspect_artifact", {"artifact_id": attempted_path}
+                )
+                assert not traversal.is_error
+                assert traversal.structured_content["status"] == "error"
+                assert traversal.structured_content["error"]["code"] == (
+                    "invalid_resource_id"
+                )
+
+                artifact.unlink()
+                artifact.symlink_to(outside)
+                escaped = await session.call_tool(
+                    "inspect_artifact", {"artifact_id": "eda_panel_fixture"}
+                )
+                assert not escaped.is_error
+                assert escaped.structured_content["status"] == "error"
+                assert escaped.structured_content["error"]["code"] == "path_escape"
+
+                with pytest.raises(MCPError) as malformed_error:
+                    await session.call_tool(
+                        "get_data_contract",
+                        {
+                            "contract_id": "weather_station_hourly_v1",
+                            "python_code": extra_secret,
+                        },
+                    )
+                assert malformed_error.value.code == -32602
+
+                unknown = await session.call_tool(unknown_tool, {})
+                assert unknown.is_error
+
+        errors.seek(0)
+        assert errors.read() == ""
+
+    recorder = InvocationAuditRecorder(boundary=ProjectBoundary(project_root))
+    records = recorder.read_records()
+    assert len(records) == 12
+    completed = records[1::2]
+    assert completed[0]["result_status"] == "error"
+    assert completed[0]["error_code"] == "output_limit_exceeded"
+    assert completed[1]["result_status"] == "unavailable"
+    assert completed[1]["error_code"] == "dependency_unavailable"
+    assert completed[2]["error_code"] == "invalid_resource_id"
+    assert completed[3]["error_code"] == "path_escape"
+    assert completed[4]["error_code"] == "-32602"
+    assert completed[5]["target"] == "unknown_tool"
+    encoded = "\n".join(json.dumps(record, sort_keys=True) for record in records)
+    assert attempted_path not in encoded
+    assert extra_secret not in encoded
+    assert unknown_tool not in encoded
+    assert str(tmp_path) not in encoded
+
+
+def test_stdio_server_audits_adversarial_inputs_without_secret_values(
+    tmp_path: Path,
+) -> None:
+    asyncio.run(_adversarial_protocol_round_trip(tmp_path))
+
+def test_stdio_server_discovers_and_round_trips_project_inspections(tmp_path: Path) -> None:
+    asyncio.run(_project_round_trip(_project_with_fake_dvc(tmp_path)))
 
 
 def _persist_session(project_root: Path):
@@ -323,6 +480,25 @@ async def _session_check_round_trip(tmp_path: Path) -> None:
     assert len(completed.state.tool_requests) == 1
     assert len(completed.state.tool_results) == 1
     assert (fixture.read_bytes(), fixture.stat().st_mtime_ns) == before_artifact
+    recorder = InvocationAuditRecorder(boundary=ProjectBoundary(project_root))
+    records = recorder.read_records()
+    assert len(records) == 6
+    completed_records = records[1::2]
+    assert [record["result_status"] for record in completed_records] == [
+        "blocked",
+        "ok",
+        "blocked",
+    ]
+    assert [record["error_code"] for record in completed_records] == [
+        "session_check_unauthorized",
+        None,
+        "session_conflict",
+    ]
+    encoded = "\n".join(json.dumps(record, sort_keys=True) for record in records)
+    assert started.state.authorization.session_id not in encoded
+    assert str(project_root) not in encoded
+    assert "eda_panel_fixture" in encoded
+    assert "inspect_timestamp_gaps" in encoded
 
 
 def test_stdio_server_round_trips_authorized_level2_check(tmp_path: Path) -> None:
