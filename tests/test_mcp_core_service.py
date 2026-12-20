@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -24,6 +25,9 @@ def _service(tmp_path: Path) -> DirectInspectionService:
 
 def test_direct_service_returns_static_registered_metadata(tmp_path: Path) -> None:
     service = _service(tmp_path)
+    fixture = service.project_root / "tests" / "fixtures" / "eda_panel.parquet"
+    fixture.parent.mkdir(parents=True)
+    shutil.copyfile(FIXTURE_PATH, fixture)
 
     artifact = service.inspect_artifact("eda_panel_fixture")
     contract = service.get_data_contract("weather_station_hourly_v1")

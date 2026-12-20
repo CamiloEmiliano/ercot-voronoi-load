@@ -54,6 +54,55 @@ def create_server(project_root: Path) -> MCPServer:
     def get_project_overview() -> dict[str, object]:
         return service.get_project_overview().to_dict()
 
+    @server.tool(
+        name="get_pipeline_status",
+        title="Get pipeline status",
+        description=(
+            "Return compact, parsed DVC status through the fixed read-only "
+            "subprocess boundary."
+        ),
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def get_pipeline_status() -> dict[str, object]:
+        return service.get_pipeline_status().to_dict()
+
+    @server.tool(
+        name="get_data_contract",
+        title="Get data contract",
+        description="Return one explicitly registered, versioned data contract.",
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def get_data_contract(contract_id: str) -> dict[str, object]:
+        return service.get_data_contract(contract_id).to_dict()
+
+    @server.tool(
+        name="inspect_artifact",
+        title="Inspect registered artifact",
+        description=(
+            "Return bounded Parquet metadata for one allowlisted artifact ID "
+            "without loading row values."
+        ),
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def inspect_artifact(artifact_id: str) -> dict[str, object]:
+        return service.inspect_artifact(artifact_id).to_dict()
+
+    @server.tool(
+        name="plan_affected_stages",
+        title="Plan affected stages",
+        description=(
+            "Report downstream DVC stages for a registered stage or artifact ID "
+            "without invoking reproduction."
+        ),
+        annotations=READ_ONLY_ANNOTATIONS,
+        structured_output=True,
+    )
+    def plan_affected_stages(stage_or_artifact_id: str) -> dict[str, object]:
+        return service.plan_affected_stages(stage_or_artifact_id).to_dict()
+
     @server.resource(
         "project://overview",
         name="Bayes demand forecast project overview",

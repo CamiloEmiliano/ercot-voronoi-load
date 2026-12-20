@@ -68,6 +68,11 @@ with `pip install --no-build-isolation -e '.[mcp]'` when the local MCP server
 is needed. Direct Python services, DVC commands, and notebooks remain usable
 without installing or starting an MCP client.
 
+The server currently exposes `get_project_overview`, `get_pipeline_status`,
+`get_data_contract`, `inspect_artifact`, and `plan_affected_stages`. All tools
+use stable registered IDs and remain read-only; affected-stage planning never
+invokes `dvc repro`.
+
 ## Model summary
 
 The forecasting model will be added after the real data contracts are stable.

@@ -9,6 +9,7 @@ from bayes_demand_fcst.eda.contracts import JSONValue
 from bayes_demand_fcst.eda.records import load_run_record
 from bayes_demand_fcst.eda.session_service import SessionService, SessionServiceError
 
+from .artifact_inspection import ArtifactInspectionError, inspect_parquet_artifact
 from .contracts import (
     McpError,
     McpErrorCode,
@@ -26,6 +27,12 @@ from .dvc_readonly import (
     ReadOnlyDvcInspector,
 )
 from .paths import PathBoundaryError, ProjectBoundary
+from .project_inspection import (
+    PipelineDefinition,
+    ProjectInspectionError,
+    load_pipeline_definition,
+    summarize_pipeline_status,
+)
 from .registry import ResourceRegistry, is_well_formed_resource_id
 
 MAX_SUMMARY_IDS = 100
@@ -64,8 +71,65 @@ class DirectInspectionService:
         )
 
     def inspect_artifact(self, artifact_id: str) -> McpResult:
-        """Return registered artifact metadata without reading artifact contents."""
-        return self._inspect_static(ResourceKind.ARTIFACT, artifact_id)
+        """Return bounded metadata for one registered Parquet artifact."""
+        registered = self._inspect_static(ResourceKind.ARTIFACT, artifact_id)
+        if registered.status is not McpResultStatus.OK:
+            return registered
+        resource = self.registry.get(ResourceKind.ARTIFACT, artifact_id)
+        if resource is None:
+            return registered
+        relative_path = resource.value.get("relative_path")
+        if not isinstance(relative_path, str):
+            return self._id_error_result(
+                resource_kind=ResourceKind.ARTIFACT,
+                resource_id=artifact_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered resource record is invalid.",
+            )
+        try:
+            safe_path = self._boundary.resolve_relative(relative_path)
+            metadata, warnings = inspect_parquet_artifact(
+                artifact_id,
+                safe_path,
+                boundary=self._boundary,
+                relative_path=relative_path,
+            )
+        except PathBoundaryError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.ARTIFACT,
+                resource_id=artifact_id,
+                code=McpErrorCode.PATH_ESCAPE,
+                message="The registered path escapes the project root.",
+            )
+        except FileNotFoundError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.ARTIFACT,
+                resource_id=artifact_id,
+                code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                message="The requested resource is unavailable.",
+            )
+        except (ArtifactInspectionError, OSError, TypeError, ValueError):
+            return self._id_error_result(
+                resource_kind=ResourceKind.ARTIFACT,
+                resource_id=artifact_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered resource record is invalid.",
+            )
+        return make_mcp_result(
+            status=McpResultStatus.WARNING if warnings else McpResultStatus.OK,
+            resource_kind=ResourceKind.ARTIFACT,
+            resource_id=artifact_id,
+            artifact_id=artifact_id,
+            value={**resource.value, **metadata},
+            evidence=(
+                {"source": resource.authority, "resource_id": artifact_id},
+                {
+                    "source": "bayes_demand_fcst.mcp_core.artifact_inspection",
+                    "resource_id": artifact_id,
+                },
+            ),
+            warnings=warnings,
+        )
 
     def get_data_contract(self, contract_id: str) -> McpResult:
         """Return one explicitly registered, versioned data contract."""
@@ -101,6 +165,131 @@ class DirectInspectionService:
                 },
             ),
         )
+
+    def get_pipeline_status(self) -> McpResult:
+        """Return compact, parsed status for the fixed DVC project."""
+        inspection = self.inspect_dvc(DvcInspection.PIPELINE_STATUS)
+        if inspection.status is not McpResultStatus.OK:
+            return inspection
+        raw_output = inspection.value.get("output")
+        if not isinstance(raw_output, str):
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=DvcInspection.PIPELINE_STATUS.value,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The DVC inspection record is invalid.",
+            )
+        try:
+            value = summarize_pipeline_status(
+                raw_output, definition=self._pipeline_definition()
+            )
+        except ProjectInspectionError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=DvcInspection.PIPELINE_STATUS.value,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The DVC inspection record is invalid.",
+            )
+        return make_mcp_result(
+            status=McpResultStatus.OK,
+            resource_kind=ResourceKind.PIPELINE,
+            resource_id=DvcInspection.PIPELINE_STATUS.value,
+            value=value,
+            evidence=(
+                {
+                    "source": "bayes_demand_fcst.mcp_core.dvc_readonly",
+                    "resource_id": DvcInspection.PIPELINE_STATUS.value,
+                },
+            ),
+        )
+
+    def plan_affected_stages(self, stage_or_artifact_id: str) -> McpResult:
+        """Plan downstream DVC stages without executing or mutating them."""
+        invalid = self._invalid_result(ResourceKind.PIPELINE, stage_or_artifact_id)
+        if invalid is not None:
+            return invalid
+        try:
+            definition = self._pipeline_definition()
+        except ProjectInspectionError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=stage_or_artifact_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The DVC pipeline definition is invalid.",
+            )
+
+        root_stage: str | None = None
+        root_kind = "stage"
+        if self.registry.accepts(ResourceKind.ARTIFACT, stage_or_artifact_id):
+            resource = self.registry.get(ResourceKind.ARTIFACT, stage_or_artifact_id)
+            relative_path = None if resource is None else resource.value.get("relative_path")
+            if not isinstance(relative_path, str):
+                return self._id_error_result(
+                    resource_kind=ResourceKind.PIPELINE,
+                    resource_id=stage_or_artifact_id,
+                    code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                    message="The registered artifact record is invalid.",
+                )
+            root_stage = definition.stage_for_path(relative_path)
+            root_kind = "artifact"
+        else:
+            root_stage = (
+                stage_or_artifact_id
+                if definition.stage(stage_or_artifact_id) is not None
+                else None
+            )
+        if root_stage is None:
+            if root_kind == "artifact":
+                return make_mcp_result(
+                    status=McpResultStatus.BLOCKED,
+                    resource_kind=ResourceKind.PIPELINE,
+                    resource_id=stage_or_artifact_id,
+                    value={
+                        "stage_or_artifact_id": stage_or_artifact_id,
+                        "root_kind": root_kind,
+                        "root_stage": None,
+                        "affected_stages": [],
+                    },
+                    unresolved_decisions=(
+                        "The registered artifact has no declared DVC producing stage.",
+                    ),
+                    approval_required=False,
+                )
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=stage_or_artifact_id,
+                code=McpErrorCode.UNKNOWN_RESOURCE_ID,
+                message="The stage or artifact ID is not registered.",
+            )
+
+        affected = definition.affected_stages(stage_id=root_stage)
+        return make_mcp_result(
+            status=McpResultStatus.OK,
+            resource_kind=ResourceKind.PIPELINE,
+            resource_id=stage_or_artifact_id,
+            value={
+                "stage_or_artifact_id": stage_or_artifact_id,
+                "root_kind": root_kind,
+                "root_stage": root_stage,
+                "affected_stages": list(affected),
+                "affected_stage_definitions": [
+                    definition.stage(stage_id).to_dict()
+                    for stage_id in affected
+                    if definition.stage(stage_id) is not None
+                ],
+            },
+            evidence=(
+                {
+                    "source": "dvc.yaml",
+                    "resource_id": stage_or_artifact_id,
+                    "root_stage": root_stage,
+                },
+            ),
+        )
+
+    def _pipeline_definition(self) -> PipelineDefinition:
+        path = self._boundary.resolve_relative("dvc.yaml")
+        return load_pipeline_definition(path)
 
     def inspect_dvc(self, inspection: DvcInspection) -> McpResult:
         """Run one fixed read-only DVC inspection and return a bounded result."""
