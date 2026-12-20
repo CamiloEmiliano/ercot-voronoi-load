@@ -17,6 +17,15 @@ from .contracts import (
     ResourceKind,
     make_mcp_result,
 )
+from .dvc_readonly import (
+    DvcCommandError,
+    DvcInspection,
+    DvcOutputLimitError,
+    DvcTimeoutError,
+    DvcUnavailableError,
+    ReadOnlyDvcInspector,
+)
+from .paths import PathBoundaryError, ProjectBoundary
 from .registry import ResourceRegistry, is_well_formed_resource_id
 
 MAX_SUMMARY_IDS = 100
@@ -33,15 +42,26 @@ class DirectInspectionService:
         reports_root: Path | None = None,
         sessions_root: Path | None = None,
         registry: ResourceRegistry | None = None,
+        dvc_inspector: ReadOnlyDvcInspector | None = None,
     ) -> None:
-        self.project_root = project_root.resolve()
-        self.reports_root = (
-            reports_root if reports_root is not None else self.project_root / "reports" / "eda"
-        ).resolve()
-        self.sessions_root = (
-            sessions_root if sessions_root is not None else self.project_root / "reports" / "eda_sessions"
-        ).resolve()
+        self._boundary = ProjectBoundary(project_root)
+        self.project_root = self._boundary.project_root
+        self.reports_root = self._boundary.resolve_existing_path(
+            reports_root
+            if reports_root is not None
+            else self.project_root / "reports" / "eda"
+        )
+        self.sessions_root = self._boundary.resolve_existing_path(
+            sessions_root
+            if sessions_root is not None
+            else self.project_root / "reports" / "eda_sessions"
+        )
         self.registry = ResourceRegistry() if registry is None else registry
+        self._dvc_inspector = (
+            dvc_inspector
+            if dvc_inspector is not None
+            else ReadOnlyDvcInspector(boundary=self._boundary)
+        )
 
     def inspect_artifact(self, artifact_id: str) -> McpResult:
         """Return registered artifact metadata without reading artifact contents."""
@@ -54,6 +74,59 @@ class DirectInspectionService:
     def inspect_check(self, check_id: str) -> McpResult:
         """Return registered check metadata without executing the check."""
         return self._inspect_static(ResourceKind.CHECK, check_id)
+
+    def inspect_dvc(self, inspection: DvcInspection) -> McpResult:
+        """Run one fixed read-only DVC inspection and return a bounded result."""
+        if not isinstance(inspection, DvcInspection):
+            raise TypeError("inspection must be a DvcInspection value")
+        resource_id = inspection.value
+        try:
+            result = self._dvc_inspector.inspect(inspection)
+        except DvcUnavailableError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=resource_id,
+                code=McpErrorCode.DEPENDENCY_UNAVAILABLE,
+                message="The read-only DVC dependency is unavailable.",
+            )
+        except DvcTimeoutError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=resource_id,
+                code=McpErrorCode.SUBPROCESS_TIMEOUT,
+                message="The read-only DVC inspection timed out.",
+            )
+        except DvcOutputLimitError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=resource_id,
+                code=McpErrorCode.OUTPUT_LIMIT_EXCEEDED,
+                message="The read-only DVC inspection exceeded its output limit.",
+            )
+        except DvcCommandError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.PIPELINE,
+                resource_id=resource_id,
+                code=McpErrorCode.SUBPROCESS_FAILED,
+                message="The read-only DVC inspection failed.",
+            )
+        return make_mcp_result(
+            status=McpResultStatus.OK,
+            resource_kind=ResourceKind.PIPELINE,
+            resource_id=resource_id,
+            value={
+                "inspection": result.inspection.value,
+                "exit_code": result.exit_code,
+                "output": result.output,
+                "output_bytes": result.output_bytes,
+            },
+            evidence=(
+                {
+                    "source": "bayes_demand_fcst.mcp_core.dvc_readonly",
+                    "resource_id": resource_id,
+                },
+            ),
+        )
 
     def inspect_report(self, report_id: str) -> McpResult:
         """Return a compact Level 1 report summary by validated run ID."""
@@ -68,7 +141,17 @@ class DirectInspectionService:
                 message="The requested resource ID is malformed.",
             )
 
-        run_dir = self.reports_root / report_id
+        try:
+            run_dir = self._boundary.resolve_child(self.reports_root, report_id)
+            for filename in ("evidence.json", "agent_response.json", "human_review.json"):
+                self._boundary.resolve_existing_path(run_dir / filename)
+        except PathBoundaryError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.REPORT,
+                resource_id=report_id,
+                code=McpErrorCode.PATH_ESCAPE,
+                message="The registered path escapes the project root.",
+            )
         try:
             record = load_run_record(run_dir)
             summary, artifact_id, evidence, warnings = _summarize_report(record)
@@ -118,6 +201,15 @@ class DirectInspectionService:
             )
 
         try:
+            self._resolve_session_dir(session_id)
+        except PathBoundaryError:
+            return self._id_error_result(
+                resource_kind=ResourceKind.SESSION,
+                resource_id=session_id,
+                code=McpErrorCode.PATH_ESCAPE,
+                message="The registered path escapes the project root.",
+            )
+        try:
             snapshot = SessionService(
                 project_root=self.project_root,
                 sessions_root=self.sessions_root,
@@ -158,10 +250,25 @@ class DirectInspectionService:
         """List persisted session IDs when the configured session root exists."""
         if not self.sessions_root.is_dir():
             return ()
-        return SessionService(
+        session_ids = SessionService(
             project_root=self.project_root,
             sessions_root=self.sessions_root,
         ).list_sessions()
+        allowed = []
+        for session_id in session_ids:
+            try:
+                self._resolve_session_dir(session_id)
+            except PathBoundaryError:
+                continue
+            allowed.append(session_id)
+        return tuple(allowed)
+
+    def _resolve_session_dir(self, session_id: str) -> Path:
+        session_dir = self._boundary.resolve_child(self.sessions_root, session_id)
+        history_dir = self._boundary.resolve_existing_path(session_dir / "history")
+        for event_path in history_dir.glob("*.json"):
+            self._boundary.resolve_existing_path(event_path)
+        return session_dir
 
     def _inspect_static(self, resource_kind: ResourceKind, resource_id: str) -> McpResult:
         invalid = self._invalid_result(resource_kind, resource_id)
@@ -175,6 +282,24 @@ class DirectInspectionService:
                 code=McpErrorCode.UNKNOWN_RESOURCE_ID,
                 message="The resource ID is not registered.",
             )
+        if resource_kind is ResourceKind.ARTIFACT:
+            relative_path = resource.value.get("relative_path")
+            if not isinstance(relative_path, str):
+                return self._id_error_result(
+                    resource_kind=resource_kind,
+                    resource_id=resource_id,
+                    code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                    message="The registered resource record is invalid.",
+                )
+            try:
+                self._boundary.resolve_relative(relative_path)
+            except PathBoundaryError:
+                return self._id_error_result(
+                    resource_kind=resource_kind,
+                    resource_id=resource_id,
+                    code=McpErrorCode.PATH_ESCAPE,
+                    message="The registered path escapes the project root.",
+                )
         return make_mcp_result(
             status=McpResultStatus.OK,
             resource_kind=resource_kind,
@@ -210,7 +335,15 @@ class DirectInspectionService:
     ) -> McpResult:
         status = (
             McpResultStatus.ERROR
-            if code in {McpErrorCode.INVALID_RESOURCE_ID, McpErrorCode.INVALID_RESOURCE_RECORD}
+            if code
+            in {
+                McpErrorCode.INVALID_RESOURCE_ID,
+                McpErrorCode.INVALID_RESOURCE_RECORD,
+                McpErrorCode.PATH_ESCAPE,
+                McpErrorCode.SUBPROCESS_TIMEOUT,
+                McpErrorCode.OUTPUT_LIMIT_EXCEEDED,
+                McpErrorCode.SUBPROCESS_FAILED,
+            }
             else McpResultStatus.UNAVAILABLE
         )
         return make_mcp_result(

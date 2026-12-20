@@ -717,14 +717,13 @@ class SessionService:
     def observe_snapshot(self, session_id: str) -> SessionSnapshot:
         """Load and validate the latest session snapshot without repairing disk state."""
         self._validate_session_id(session_id)
-        with self._lock(session_id):
-            event = self._latest_event(session_id)
-            return SessionSnapshot(
-                state=event.state,
-                revision=event.revision,
-                state_digest=event.state_digest,
-                review=event.review,
-            )
+        event = self._latest_event(session_id)
+        return SessionSnapshot(
+            state=event.state,
+            revision=event.revision,
+            state_digest=event.state_digest,
+            review=event.review,
+        )
 
     def observe(self, session_id: str) -> SessionSnapshot:
         """Load and validate the latest recoverable session snapshot."""

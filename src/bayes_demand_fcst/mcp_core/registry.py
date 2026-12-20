@@ -19,6 +19,7 @@ from bayes_demand_fcst.weather.contracts import (
 )
 
 from .contracts import MAX_RESOURCE_ID_LENGTH, ResourceKind
+from .dvc_readonly import DvcInspection
 
 _RESOURCE_ID_PATTERN = re.compile(
     rf"[A-Za-z0-9][A-Za-z0-9_-]{{0,{MAX_RESOURCE_ID_LENGTH - 1}}}"
@@ -120,6 +121,12 @@ class ResourceRegistry:
                 resource_kind=resource_kind,
                 authority="bayes_demand_fcst.eda.session_service",
                 pattern=SESSION_ID_PATTERN.pattern,
+            )
+        if resource_kind is ResourceKind.PIPELINE:
+            return ResourceIdPolicy(
+                resource_kind=resource_kind,
+                authority="bayes_demand_fcst.mcp_core.dvc_readonly",
+                static_ids=tuple(inspection.value for inspection in DvcInspection),
             )
         raise ValueError(f"Unsupported resource kind: {resource_kind!r}")
 

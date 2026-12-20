@@ -21,6 +21,7 @@ class ResourceKind(StrEnum):
     CHECK = "check"
     REPORT = "report"
     SESSION = "session"
+    PIPELINE = "pipeline"
 
 
 class McpResultStatus(StrEnum):
@@ -40,6 +41,11 @@ class McpErrorCode(StrEnum):
     UNKNOWN_RESOURCE_ID = "unknown_resource_id"
     RESOURCE_UNAVAILABLE = "resource_unavailable"
     INVALID_RESOURCE_RECORD = "invalid_resource_record"
+    PATH_ESCAPE = "path_escape"
+    DEPENDENCY_UNAVAILABLE = "dependency_unavailable"
+    SUBPROCESS_TIMEOUT = "subprocess_timeout"
+    OUTPUT_LIMIT_EXCEEDED = "output_limit_exceeded"
+    SUBPROCESS_FAILED = "subprocess_failed"
 
 
 @dataclass(frozen=True, slots=True)
