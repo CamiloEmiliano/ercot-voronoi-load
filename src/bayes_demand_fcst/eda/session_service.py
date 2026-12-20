@@ -15,7 +15,8 @@ import re
 import tempfile
 from typing import Any, Iterator, cast
 
-from .contracts import HumanDisposition, JSONValue
+from .checks import validate_registered_request
+from .contracts import CheckRequest, HumanDisposition, JSONValue
 from .investigation_adapter import (
     InvestigationAdapterError,
     InvestigationPlanner,
@@ -44,7 +45,8 @@ from .session_contracts import (
     SessionToolStatus,
     StopReason,
 )
-from .state_engine import stop_session
+from .session_executor import execute_session_check
+from .state_engine import record_tool_result, select_registered_check, stop_session
 
 
 SESSION_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
@@ -723,6 +725,43 @@ class SessionService:
             revision=event.revision,
             state_digest=event.state_digest,
             review=event.review,
+        )
+
+    def run_registered_readonly_check(
+        self,
+        request: SessionToolRequest,
+        *,
+        expected_revision: int,
+    ) -> SessionSnapshot:
+        """Execute one authorized check and append its request and result together."""
+        if (
+            not isinstance(expected_revision, int)
+            or isinstance(expected_revision, bool)
+            or expected_revision < 1
+        ):
+            raise ValueError("expected_revision must be a positive integer")
+        snapshot = self.observe_snapshot(request.session_id)
+        if expected_revision != snapshot.revision:
+            raise SessionConflictError(
+                f"Stale revision {expected_revision}; current revision is {snapshot.revision}"
+            )
+        if snapshot.review is not None:
+            raise SessionConflictError("Reviewed session state is immutable")
+        validate_registered_request(
+            CheckRequest(
+                check_id=request.check_id,
+                artifact_id=request.artifact_id,
+                parameters=request.parameters,
+                finding_ids=request.finding_ids,
+            )
+        )
+        selected = select_registered_check(snapshot.state, request)
+        result = execute_session_check(selected, project_root=self.project_root)
+        completed = record_tool_result(selected, result)
+        return self.update(
+            completed,
+            expected_revision=expected_revision,
+            operation=f"registered-check:{request.request_id}",
         )
 
     def observe(self, session_id: str) -> SessionSnapshot:

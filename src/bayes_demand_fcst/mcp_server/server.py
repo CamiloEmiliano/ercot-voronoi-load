@@ -14,6 +14,14 @@ from bayes_demand_fcst.mcp_core.service import DirectInspectionService
 SERVER_NAME = "bayes-demand-fcst-read-only"
 SERVER_TITLE = "Bayes Demand Forecast Read-Only"
 SERVER_VERSION = "0.1.0"
+AUTHORIZATION_CHECK_ANNOTATIONS = ToolAnnotations(
+    title="Authorized session check",
+    readOnlyHint=False,
+    destructiveHint=False,
+    idempotentHint=False,
+    openWorldHint=False,
+)
+
 READ_ONLY_ANNOTATIONS = ToolAnnotations(
     title="Read-only project inspection",
     readOnlyHint=True,
@@ -129,6 +137,31 @@ def create_server(project_root: Path) -> MCPServer:
     )
     def get_eda_review(run_id: str) -> dict[str, object]:
         return service.get_eda_review(run_id).to_dict()
+
+    @server.tool(
+        name="run_registered_readonly_check",
+        title="Run registered read-only check",
+        description=(
+            "Run one registered check only through an existing human-authorized "
+            "Level 2 session and its immutable revision/budget contract."
+        ),
+        annotations=AUTHORIZATION_CHECK_ANNOTATIONS,
+        structured_output=True,
+    )
+    def run_registered_readonly_check(
+        session_id: str,
+        expected_revision: int,
+        check_id: str,
+        artifact_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, object]:
+        return service.run_registered_readonly_check(
+            session_id=session_id,
+            expected_revision=expected_revision,
+            check_id=check_id,
+            artifact_id=artifact_id,
+            parameters=parameters,
+        ).to_dict()
 
     @server.resource(
         "project://overview",

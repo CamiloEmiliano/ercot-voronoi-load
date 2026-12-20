@@ -60,8 +60,9 @@ pytest
 
 The repository includes `.vscode/mcp.json` for VS Code's local MCP client. It
 starts the `bayes_demand_fcst.mcp_server` module from `.venv/bin/python` over
-stdio, with the workspace root fixed as its working directory. The server is
-read-only and opens no network listener.
+stdio, with the workspace root fixed as its working directory. It opens no
+network listener and cannot mutate authoritative project data; the Level 2
+check tool only appends to an existing authorized session record.
 
 The MCP SDK is optional and pinned to `mcp==2.4.0`. Install the client extra
 with `pip install --no-build-isolation -e '.[mcp]'` when the local MCP server
@@ -70,8 +71,12 @@ without installing or starting an MCP client.
 
 The server currently exposes `get_project_overview`, `get_pipeline_status`,
 `get_data_contract`, `inspect_artifact`, `plan_affected_stages`,
-`get_eda_evidence`, and `get_eda_review`. All tools use stable registered IDs
-and remain read-only; affected-stage planning never invokes `dvc repro`.
+`get_eda_evidence`, `get_eda_review`, and `run_registered_readonly_check`.
+Inspection tools remain read-only. The Level 2 check tool requires an existing
+human-authorized session and revision; it appends one bounded audit/result
+record and cannot create sessions, modify authorization, register checks,
+extend budgets, or mutate project artifacts. Affected-stage planning never
+invokes `dvc repro`.
 
 Compact Level 1 records are also discoverable as
 `project://eda/runs/{run_id}/evidence`,

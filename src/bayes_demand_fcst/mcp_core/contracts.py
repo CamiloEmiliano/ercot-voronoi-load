@@ -47,6 +47,12 @@ class McpErrorCode(StrEnum):
     SUBPROCESS_TIMEOUT = "subprocess_timeout"
     OUTPUT_LIMIT_EXCEEDED = "output_limit_exceeded"
     SUBPROCESS_FAILED = "subprocess_failed"
+    INVALID_SESSION_CHECK_REQUEST = "invalid_session_check_request"
+    SESSION_CHECK_UNAUTHORIZED = "session_check_unauthorized"
+    SESSION_CHECK_BUDGET_EXCEEDED = "session_check_budget_exceeded"
+    SESSION_CHECK_NOT_READY = "session_check_not_ready"
+    SESSION_CONFLICT = "session_conflict"
+    SESSION_CHECK_FAILED = "session_check_failed"
 
 
 @dataclass(frozen=True, slots=True)

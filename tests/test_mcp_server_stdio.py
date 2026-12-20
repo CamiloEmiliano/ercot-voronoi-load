@@ -1,4 +1,5 @@
 import asyncio
+import shutil
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -23,7 +24,9 @@ from bayes_demand_fcst.eda import (
     save_agent_response,
     save_evidence_record,
     save_human_review,
+    initialize_deterministic_fixture_investigation,
 )
+from bayes_demand_fcst.eda.session_service import SessionService
 from bayes_demand_fcst.mcp_core.contracts import ResourceKind
 from bayes_demand_fcst.mcp_core.service import DirectInspectionService
 from bayes_demand_fcst.mcp_server import SERVER_NAME, SERVER_VERSION, create_server
@@ -41,6 +44,7 @@ ALL_TOOL_NAMES = (
     *(name for name, _ in TOOL_CALLS),
     "get_eda_evidence",
     "get_eda_review",
+    "run_registered_readonly_check",
 )
 RESOURCE_TEMPLATES = (
     "project://eda/runs/{run_id}/evidence",
@@ -148,9 +152,13 @@ async def _project_round_trip() -> None:
                 for tool in tools.tools:
                     annotations = tool.annotations
                     assert annotations is not None
-                    assert annotations.read_only_hint is True
+                    if tool.name == "run_registered_readonly_check":
+                        assert annotations.read_only_hint is False
+                        assert annotations.idempotent_hint is False
+                    else:
+                        assert annotations.read_only_hint is True
+                        assert annotations.idempotent_hint is True
                     assert annotations.destructive_hint is False
-                    assert annotations.idempotent_hint is True
                     assert annotations.open_world_hint is False
                 assert str(resources.resources[0].uri) == "project://overview"
 
@@ -226,16 +234,129 @@ def test_stdio_server_discovers_and_round_trips_project_inspections() -> None:
     asyncio.run(_project_round_trip())
 
 
+def _persist_session(project_root: Path):
+    fixture = project_root / "tests" / "fixtures" / "eda_panel.parquet"
+    fixture.parent.mkdir(parents=True)
+    shutil.copyfile(FIXTURE_PATH, fixture)
+    service = SessionService(
+        project_root=project_root,
+        sessions_root=project_root / "reports" / "eda_sessions",
+    )
+    state = initialize_deterministic_fixture_investigation(project_root=PROJECT_ROOT)
+    return service, service.create(state), fixture
+
+
+def _check_arguments(started):
+    return {
+        "session_id": started.state.authorization.session_id,
+        "expected_revision": started.revision,
+        "check_id": "inspect_timestamp_gaps",
+        "artifact_id": "eda_panel_fixture",
+        "parameters": {"max_gap_hours": 2},
+    }
+
+
+async def _session_check_round_trip(tmp_path: Path) -> None:
+    project_root = tmp_path / "project"
+    project_root.mkdir()
+    session_service, started, fixture = _persist_session(project_root)
+    direct_service = DirectInspectionService(project_root=project_root)
+    session_dir = session_service.sessions_root / started.state.authorization.session_id
+    pristine = tmp_path / "pristine-session"
+    shutil.copytree(session_dir, pristine)
+    expected = direct_service.run_registered_readonly_check(
+        **_check_arguments(started)
+    ).to_dict()
+
+    shutil.rmtree(session_dir)
+    shutil.copytree(pristine, session_dir)
+    lock_dir = session_service.sessions_root / ".locks"
+    if lock_dir.exists():
+        shutil.rmtree(lock_dir)
+    before_artifact = (fixture.read_bytes(), fixture.stat().st_mtime_ns)
+
+    with tempfile.TemporaryFile(mode="w+") as errors:
+        async with stdio_client(_server_params(project_root), errlog=errors) as (
+            read_stream,
+            write_stream,
+        ):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                arguments = _check_arguments(started)
+                denied = await session.call_tool(
+                    "run_registered_readonly_check",
+                    {
+                        **arguments,
+                        "check_id": "summarize_temperature_bands",
+                        "parameters": {
+                            "value_column": "tmpf_regional",
+                            "band_width_f": 5,
+                        },
+                    },
+                )
+                assert not denied.is_error
+                denied_result = denied.structured_content
+                assert denied_result["status"] == "blocked"
+                assert denied_result["error"]["code"] == "session_check_unauthorized"
+                assert session_service.observe_snapshot(
+                    started.state.authorization.session_id
+                ).revision == started.revision
+
+                actual = await session.call_tool(
+                    "run_registered_readonly_check", arguments
+                )
+                assert not actual.is_error
+                assert actual.structured_content == expected
+
+                stale = await session.call_tool(
+                    "run_registered_readonly_check", arguments
+                )
+                assert not stale.is_error
+                assert stale.structured_content["status"] == "blocked"
+                assert stale.structured_content["error"]["code"] == "session_conflict"
+
+        errors.seek(0)
+        assert errors.read() == ""
+
+    completed = session_service.observe_snapshot(started.state.authorization.session_id)
+    assert completed.revision == started.revision + 1
+    assert len(completed.state.tool_requests) == 1
+    assert len(completed.state.tool_results) == 1
+    assert (fixture.read_bytes(), fixture.stat().st_mtime_ns) == before_artifact
+
+
+def test_stdio_server_round_trips_authorized_level2_check(tmp_path: Path) -> None:
+    asyncio.run(_session_check_round_trip(tmp_path))
+
 def test_stdio_server_round_trips_eda_tools_and_resources(tmp_path: Path) -> None:
     asyncio.run(_eda_resource_round_trip(tmp_path))
 
 
-def test_server_factory_exposes_stage5_tools_and_resources() -> None:
+def test_server_factory_exposes_stage6_tools_and_resources() -> None:
     server = create_server(PROJECT_ROOT)
 
     assert server.name == SERVER_NAME
     assert server.version == SERVER_VERSION
     assert [tool.name for tool in server._tool_manager.list_tools()] == list(ALL_TOOL_NAMES)
+    session_tool = next(
+        tool
+        for tool in server._tool_manager.list_tools()
+        if tool.name == "run_registered_readonly_check"
+    )
+    assert set(session_tool.parameters["properties"]) == {
+        "session_id",
+        "expected_revision",
+        "check_id",
+        "artifact_id",
+        "parameters",
+    }
+    assert set(session_tool.parameters["required"]) == {
+        "session_id",
+        "expected_revision",
+        "check_id",
+        "artifact_id",
+        "parameters",
+    }
     assert len(server._resource_manager.list_resources()) == 1
     assert [template.uri_template for template in server._resource_manager.list_templates()] == list(
         RESOURCE_TEMPLATES

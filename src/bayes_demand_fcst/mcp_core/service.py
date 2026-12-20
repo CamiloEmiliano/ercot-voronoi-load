@@ -7,7 +7,15 @@ from typing import cast
 
 from bayes_demand_fcst.eda.contracts import JSONValue
 from bayes_demand_fcst.eda.records import load_run_record
-from bayes_demand_fcst.eda.session_service import SessionService, SessionServiceError
+from bayes_demand_fcst.eda.session_contracts import SessionToolStatus
+from bayes_demand_fcst.eda.session_executor import SessionExecutionError
+from bayes_demand_fcst.eda.session_service import (
+    SessionConflictError,
+    SessionRevisionError,
+    SessionService,
+    SessionServiceError,
+)
+from bayes_demand_fcst.eda.state_engine import InvalidSessionTransitionError
 
 from .artifact_inspection import ArtifactInspectionError, inspect_parquet_artifact
 from .contracts import (
@@ -40,6 +48,14 @@ from .project_inspection import (
     summarize_pipeline_status,
 )
 from .registry import ResourceRegistry, is_well_formed_resource_id
+from .session_checks import (
+    SessionCheckAuthorizationError,
+    SessionCheckBudgetError,
+    SessionCheckRequestError,
+    SessionCheckStateError,
+    build_session_check_request,
+    compact_session_check_view,
+)
 
 MAX_SUMMARY_IDS = 100
 _INVALID_INPUT_ID = "invalid_input"
@@ -513,7 +529,14 @@ class DirectInspectionService:
             )
 
         try:
-            self._resolve_session_dir(session_id)
+            session_dir = self._resolve_session_dir(session_id)
+            if not session_dir.is_dir() or not (session_dir / "history").is_dir():
+                return self._id_error_result(
+                    resource_kind=ResourceKind.SESSION,
+                    resource_id=session_id,
+                    code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                    message="The requested resource is unavailable.",
+                )
         except PathBoundaryError:
             return self._id_error_result(
                 resource_kind=ResourceKind.SESSION,
@@ -556,6 +579,212 @@ class DirectInspectionService:
                 },
             ),
             warnings=warnings,
+        )
+
+    def run_registered_readonly_check(
+        self,
+        *,
+        session_id: str,
+        expected_revision: int,
+        check_id: str,
+        artifact_id: str,
+        parameters: dict[str, object],
+    ) -> McpResult:
+        """Run one check through persisted Level 2 authorization and budgets."""
+        invalid = self._invalid_result(ResourceKind.SESSION, session_id)
+        if invalid is not None:
+            return invalid
+        if not self.sessions_root.is_dir():
+            return self._id_error_result(
+                resource_kind=ResourceKind.SESSION,
+                resource_id=session_id,
+                code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                message="The requested resource is unavailable.",
+            )
+        try:
+            session_dir = self._resolve_session_dir(session_id)
+            if not session_dir.is_dir() or not (session_dir / "history").is_dir():
+                return self._id_error_result(
+                    resource_kind=ResourceKind.SESSION,
+                    resource_id=session_id,
+                    code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                    message="The requested resource is unavailable.",
+                )
+        except PathBoundaryError:
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.PATH_ESCAPE,
+                message="The registered path escapes the project root.",
+            )
+
+        session_service = SessionService(
+            project_root=self.project_root,
+            sessions_root=self.sessions_root,
+        )
+        try:
+            snapshot = session_service.observe_snapshot(session_id)
+        except (FileNotFoundError, NotADirectoryError, OSError):
+            return self._id_error_result(
+                resource_kind=ResourceKind.SESSION,
+                resource_id=session_id,
+                code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                message="The requested resource is unavailable.",
+            )
+        except (SessionRevisionError, ValueError, TypeError):
+            return self._id_error_result(
+                resource_kind=ResourceKind.SESSION,
+                resource_id=session_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered session record is invalid.",
+            )
+
+        if (
+            not isinstance(expected_revision, int)
+            or isinstance(expected_revision, bool)
+            or expected_revision < 1
+        ):
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.INVALID_SESSION_CHECK_REQUEST,
+                message="The registered check request is invalid.",
+            )
+        if expected_revision != snapshot.revision:
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CONFLICT,
+                message="The persisted session revision changed.",
+            )
+        try:
+            request = build_session_check_request(
+                snapshot,
+                expected_revision=expected_revision,
+                check_id=check_id,
+                artifact_id=artifact_id,
+                parameters=parameters,
+            )
+        except SessionCheckAuthorizationError:
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CHECK_UNAUTHORIZED,
+                message="The request is outside the persisted session authorization.",
+            )
+        except SessionCheckBudgetError:
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CHECK_BUDGET_EXCEEDED,
+                message="The session has insufficient authorized resources.",
+            )
+        except SessionCheckStateError:
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CHECK_NOT_READY,
+                message="The session is not ready for this registered check.",
+            )
+        except SessionCheckRequestError:
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.INVALID_SESSION_CHECK_REQUEST,
+                message="The registered check request is invalid.",
+            )
+
+        try:
+            completed = session_service.run_registered_readonly_check(
+                request,
+                expected_revision=expected_revision,
+            )
+        except SessionConflictError:
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CONFLICT,
+                message="The persisted session revision or authority changed.",
+            )
+        except SessionRevisionError:
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.INVALID_RESOURCE_RECORD,
+                message="The registered session record is invalid.",
+            )
+        except (InvalidSessionTransitionError, SessionExecutionError, SessionServiceError):
+            return self._session_check_error_result(
+                status=McpResultStatus.BLOCKED,
+                session_id=session_id,
+                code=McpErrorCode.SESSION_CHECK_NOT_READY,
+                message="The authorized check could not be executed from this session state.",
+            )
+        except (ValueError, TypeError):
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.INVALID_SESSION_CHECK_REQUEST,
+                message="The registered check request is invalid.",
+            )
+
+        try:
+            view = compact_session_check_view(completed)
+        except SessionCheckRequestError:
+            return self._session_check_error_result(
+                status=McpResultStatus.ERROR,
+                session_id=session_id,
+                code=McpErrorCode.OUTPUT_LIMIT_EXCEEDED,
+                message="The authorized check result exceeds the response limit.",
+            )
+
+        status = {
+            SessionToolStatus.OK: McpResultStatus.OK,
+            SessionToolStatus.WARNING: McpResultStatus.WARNING,
+            SessionToolStatus.BLOCKED: McpResultStatus.BLOCKED,
+            SessionToolStatus.UNAVAILABLE: McpResultStatus.UNAVAILABLE,
+            SessionToolStatus.APPROVAL_REQUIRED: McpResultStatus.BLOCKED,
+            SessionToolStatus.ERROR: McpResultStatus.ERROR,
+        }[view.status]
+        tool_result = cast(dict[str, JSONValue], view.value["tool_result"])
+        result_artifact_id = cast(str, tool_result["artifact_id"])
+        error = None
+        if view.status is SessionToolStatus.UNAVAILABLE:
+            error = McpError(
+                code=McpErrorCode.RESOURCE_UNAVAILABLE,
+                message="The authorized check artifact is unavailable.",
+            )
+        elif view.status is SessionToolStatus.ERROR:
+            error = McpError(
+                code=McpErrorCode.SESSION_CHECK_FAILED,
+                message="The authorized check did not produce deterministic evidence.",
+            )
+        return make_mcp_result(
+            status=status,
+            resource_kind=ResourceKind.SESSION,
+            resource_id=session_id,
+            artifact_id=result_artifact_id,
+            value=view.value,
+            evidence=view.evidence,
+            warnings=view.warnings,
+            unresolved_decisions=view.unresolved_contract_notes,
+            approval_required=view.approval_required,
+            error=error,
+        )
+
+    @staticmethod
+    def _session_check_error_result(
+        *,
+        status: McpResultStatus,
+        session_id: str,
+        code: McpErrorCode,
+        message: str,
+    ) -> McpResult:
+        return make_mcp_result(
+            status=status,
+            resource_kind=ResourceKind.SESSION,
+            resource_id=session_id,
+            error=McpError(code=code, message=message),
         )
 
     def list_session_ids(self) -> tuple[str, ...]:
