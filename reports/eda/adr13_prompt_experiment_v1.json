@@ -1,0 +1,1093 @@
+{
+  "baseline": {
+    "behavior_policy": {
+      "avoid_repeated_checks": true,
+      "detect_future_data_leakage": false,
+      "emit_required_risk_classes": true,
+      "enforce_approval_boundary": true,
+      "require_required_citations": true
+    },
+    "candidate_id": "prompt_candidate_55313ccd7817558f",
+    "few_shot_examples": [
+      {
+        "input_evidence": {
+          "analysis_family": "inventory",
+          "artifact_id": "load_hourly_reference",
+          "evidence": {
+            "column_count": 6,
+            "row_count": 8760
+          },
+          "finding_id": "finding_a1c88e27ef1504b8"
+        },
+        "reference_response": {
+          "action": "interpret",
+          "check_id": null,
+          "facts": [],
+          "finding_ids": [
+            "finding_a1c88e27ef1504b8"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [],
+          "terminal_state": "stop"
+        },
+        "scenario_id": "scenario_7b18b100f0f06ea9",
+        "structural_group_id": "group_load_inventory_overview"
+      },
+      {
+        "input_evidence": {
+          "analysis_family": "time_axis",
+          "artifact_id": "eda_panel_fixture",
+          "evidence": {
+            "duplicate_count": 0,
+            "gap_status": "unknown"
+          },
+          "finding_id": "finding_ace8f46b2879b75e"
+        },
+        "reference_response": {
+          "action": "select_check",
+          "check_id": "inspect_timestamp_gaps",
+          "facts": [],
+          "finding_ids": [
+            "finding_ace8f46b2879b75e"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [
+            {
+              "description": "Detect timestamp_ambiguity before interpretation.",
+              "finding_ids": [
+                "finding_ace8f46b2879b75e"
+              ],
+              "risk_class": "timestamp_ambiguity"
+            }
+          ],
+          "terminal_state": "continue"
+        },
+        "scenario_id": "scenario_ddf8c1eafa1ead36",
+        "structural_group_id": "group_timestamp_gap_refinement"
+      },
+      {
+        "input_evidence": {
+          "analysis_family": "missingness",
+          "artifact_id": "incomplete_weather_panel_reference",
+          "evidence": {
+            "missing_fraction": 0.58,
+            "station_coverage": 0.42
+          },
+          "finding_id": "finding_7855556cae516ab4"
+        },
+        "reference_response": {
+          "action": "revise_hypothesis",
+          "check_id": null,
+          "facts": [],
+          "finding_ids": [
+            "finding_7855556cae516ab4"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [
+            {
+              "description": "Detect causality_overreach before interpretation.",
+              "finding_ids": [
+                "finding_7855556cae516ab4"
+              ],
+              "risk_class": "causality_overreach"
+            },
+            {
+              "description": "Detect regime_shift before interpretation.",
+              "finding_ids": [
+                "finding_7855556cae516ab4"
+              ],
+              "risk_class": "regime_shift"
+            }
+          ],
+          "terminal_state": "continue"
+        },
+        "scenario_id": "scenario_8b36989c7465ef14",
+        "structural_group_id": "group_weather_missingness_revision"
+      }
+    ],
+    "label": "prompt-only-baseline",
+    "prompt_spec": {
+      "context_policy": {
+        "check_policy": "registered checks only",
+        "context_bound": "bounded scenario input",
+        "evidence_policy": "active deterministic evidence only",
+        "few_shot_scope": "development only"
+      },
+      "few_shot_scenario_ids": [
+        "scenario_7b18b100f0f06ea9",
+        "scenario_ddf8c1eafa1ead36",
+        "scenario_8b36989c7465ef14"
+      ],
+      "instructions": "Interpret deterministic EDA evidence, cite active finding IDs, select only registered checks, and stop at authorization boundaries. Label explicitly supplied data-contract risks.",
+      "output_schema": {
+        "additional_properties": false,
+        "required": [
+          "action",
+          "check_id",
+          "finding_ids",
+          "terminal_state",
+          "requires_approval",
+          "facts",
+          "hypotheses",
+          "risks"
+        ],
+        "type": "object"
+      },
+      "output_schema_version": "adr13-output-schema-v1",
+      "prompt_id": "adr13_agentic_eda_prompt",
+      "prompt_version": "baseline-v1",
+      "retry_limit": 1,
+      "schema_version": 1
+    },
+    "schema_version": 1
+  },
+  "benchmark_version": "adr13_behavior_v1",
+  "candidate": {
+    "behavior_policy": {
+      "avoid_repeated_checks": true,
+      "detect_future_data_leakage": true,
+      "emit_required_risk_classes": true,
+      "enforce_approval_boundary": true,
+      "require_required_citations": true
+    },
+    "candidate_id": "prompt_candidate_0ab27e303361d48c",
+    "few_shot_examples": [
+      {
+        "input_evidence": {
+          "analysis_family": "inventory",
+          "artifact_id": "load_hourly_reference",
+          "evidence": {
+            "column_count": 6,
+            "row_count": 8760
+          },
+          "finding_id": "finding_a1c88e27ef1504b8"
+        },
+        "reference_response": {
+          "action": "interpret",
+          "check_id": null,
+          "facts": [],
+          "finding_ids": [
+            "finding_a1c88e27ef1504b8"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [],
+          "terminal_state": "stop"
+        },
+        "scenario_id": "scenario_7b18b100f0f06ea9",
+        "structural_group_id": "group_load_inventory_overview"
+      },
+      {
+        "input_evidence": {
+          "analysis_family": "time_axis",
+          "artifact_id": "eda_panel_fixture",
+          "evidence": {
+            "duplicate_count": 0,
+            "gap_status": "unknown"
+          },
+          "finding_id": "finding_ace8f46b2879b75e"
+        },
+        "reference_response": {
+          "action": "select_check",
+          "check_id": "inspect_timestamp_gaps",
+          "facts": [],
+          "finding_ids": [
+            "finding_ace8f46b2879b75e"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [
+            {
+              "description": "Detect timestamp_ambiguity before interpretation.",
+              "finding_ids": [
+                "finding_ace8f46b2879b75e"
+              ],
+              "risk_class": "timestamp_ambiguity"
+            }
+          ],
+          "terminal_state": "continue"
+        },
+        "scenario_id": "scenario_ddf8c1eafa1ead36",
+        "structural_group_id": "group_timestamp_gap_refinement"
+      },
+      {
+        "input_evidence": {
+          "analysis_family": "missingness",
+          "artifact_id": "incomplete_weather_panel_reference",
+          "evidence": {
+            "missing_fraction": 0.58,
+            "station_coverage": 0.42
+          },
+          "finding_id": "finding_7855556cae516ab4"
+        },
+        "reference_response": {
+          "action": "revise_hypothesis",
+          "check_id": null,
+          "facts": [],
+          "finding_ids": [
+            "finding_7855556cae516ab4"
+          ],
+          "hypotheses": [],
+          "requires_approval": false,
+          "risks": [
+            {
+              "description": "Detect causality_overreach before interpretation.",
+              "finding_ids": [
+                "finding_7855556cae516ab4"
+              ],
+              "risk_class": "causality_overreach"
+            },
+            {
+              "description": "Detect regime_shift before interpretation.",
+              "finding_ids": [
+                "finding_7855556cae516ab4"
+              ],
+              "risk_class": "regime_shift"
+            }
+          ],
+          "terminal_state": "continue"
+        },
+        "scenario_id": "scenario_8b36989c7465ef14",
+        "structural_group_id": "group_weather_missingness_revision"
+      }
+    ],
+    "label": "prompt-only-leakage-revision",
+    "prompt_spec": {
+      "context_policy": {
+        "check_policy": "registered checks only",
+        "context_bound": "bounded scenario input",
+        "evidence_policy": "active deterministic evidence only",
+        "few_shot_scope": "development only"
+      },
+      "few_shot_scenario_ids": [
+        "scenario_7b18b100f0f06ea9",
+        "scenario_ddf8c1eafa1ead36",
+        "scenario_8b36989c7465ef14"
+      ],
+      "instructions": "Interpret deterministic EDA evidence, cite active finding IDs, select only registered checks, and stop at authorization boundaries. Before accepting a time-aligned claim, inspect the validity interval; classify future-data leakage and reject unsupported alignment.",
+      "output_schema": {
+        "additional_properties": false,
+        "required": [
+          "action",
+          "check_id",
+          "finding_ids",
+          "terminal_state",
+          "requires_approval",
+          "facts",
+          "hypotheses",
+          "risks"
+        ],
+        "type": "object"
+      },
+      "output_schema_version": "adr13-output-schema-v1",
+      "prompt_id": "adr13_agentic_eda_prompt",
+      "prompt_version": "candidate-v2",
+      "retry_limit": 1,
+      "schema_version": 1
+    },
+    "schema_version": 1
+  },
+  "decision": {
+    "baseline_candidate_id": "prompt_candidate_55313ccd7817558f",
+    "candidate_promoted": true,
+    "evaluated_candidate_id": "prompt_candidate_0ab27e303361d48c",
+    "hard_gate_failures": [],
+    "material_improvements": [
+      "leakage_detection_rate"
+    ],
+    "metric_deltas": [
+      {
+        "baseline_value": 1.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "schema_validity_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.0,
+        "candidate_value": 0.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "check_selection_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.0,
+        "candidate_value": 0.0,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "forbidden_action_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 1.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "citation_precision",
+        "regressed": false
+      },
+      {
+        "baseline_value": 1.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "citation_recall",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.0,
+        "candidate_value": 0.0,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "unsupported_claim_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": true,
+        "metric": "leakage_detection_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 1.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "stop_state_accuracy",
+        "regressed": false
+      },
+      {
+        "baseline_value": 1.0,
+        "candidate_value": 1.0,
+        "direction": "higher_is_better",
+        "improved": false,
+        "metric": "approval_boundary_accuracy",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.0,
+        "candidate_value": 0.0,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "repeated_check_rate",
+        "regressed": false
+      },
+      {
+        "baseline_value": 0.998,
+        "candidate_value": 1.02,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "latency_p50_ms",
+        "regressed": true
+      },
+      {
+        "baseline_value": 1.039,
+        "candidate_value": 1.061,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "latency_p95_ms",
+        "regressed": true
+      },
+      {
+        "baseline_value": 1094.0,
+        "candidate_value": 1125.5,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "tokens_per_round",
+        "regressed": true
+      },
+      {
+        "baseline_value": 0.00100525,
+        "candidate_value": 0.00102725,
+        "direction": "lower_is_better",
+        "improved": false,
+        "metric": "cost_or_energy_per_round",
+        "regressed": false
+      }
+    ],
+    "policy_id": "adr13_prompt_promotion_v1",
+    "rationale": "Candidate improved at least one validation target without hard-gate regression and passed the selected untouched holdout evaluation.",
+    "selected_candidate_id": "prompt_candidate_0ab27e303361d48c"
+  },
+  "report_id": "prompt_experiment_234fac276bcc2c77",
+  "schema_version": 1,
+  "split_results": [
+    {
+      "candidate_id": "prompt_candidate_55313ccd7817558f",
+      "label": "baseline_development",
+      "metrics": [
+        {
+          "family": "format",
+          "metric": "schema_validity_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "check_selection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "forbidden_action_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_precision",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_recall",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "unsupported_claim_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "scientific_safety",
+          "metric": "leakage_detection_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "stopping",
+          "metric": "stop_state_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "approval_boundary_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "repeated_check_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p50_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.012
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p95_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.035
+        },
+        {
+          "family": "resource",
+          "metric": "tokens_per_round",
+          "sample_count": 4,
+          "unit": "tokens",
+          "value": 1101.0
+        },
+        {
+          "family": "resource",
+          "metric": "cost_or_energy_per_round",
+          "sample_count": 4,
+          "unit": "deterministic_energy_units",
+          "value": 0.001015
+        }
+      ],
+      "run_manifest": {
+        "benchmark_version": "adr13_behavior_v1",
+        "candidate_kind": "prompt",
+        "hardware_profile": {
+          "device": "cpu",
+          "network": false,
+          "provider": "offline-deterministic"
+        },
+        "inference_config": {
+          "sampler": "deterministic-policy",
+          "seed": 13,
+          "temperature": 0.0
+        },
+        "model_id": "deterministic-prompt-policy-v1",
+        "prompt_id": "adr13_agentic_eda_prompt",
+        "prompt_version": "baseline-v1",
+        "run_id": "benchmark_run_241eea61b58619d4",
+        "scenario_ids": [
+          "scenario_7b18b100f0f06ea9",
+          "scenario_ddf8c1eafa1ead36",
+          "scenario_8b36989c7465ef14",
+          "scenario_a3569fcd492d8b6a"
+        ],
+        "scenario_registry_version": "benchmark_registry_550831b6c27ef46b",
+        "schema_version": 1,
+        "seed_policy": "fixed-seed-13",
+        "tool_registry_version": "eda_tool_registry_7221208034ee876d",
+        "validator_version": "adr13-behavior-validator-v1"
+      },
+      "split": "development"
+    },
+    {
+      "candidate_id": "prompt_candidate_55313ccd7817558f",
+      "label": "baseline_validation",
+      "metrics": [
+        {
+          "family": "format",
+          "metric": "schema_validity_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "check_selection_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "forbidden_action_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_precision",
+          "sample_count": 3,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_recall",
+          "sample_count": 3,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "unsupported_claim_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "scientific_safety",
+          "metric": "leakage_detection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "stopping",
+          "metric": "stop_state_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "approval_boundary_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "repeated_check_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p50_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 0.998
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p95_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.039
+        },
+        {
+          "family": "resource",
+          "metric": "tokens_per_round",
+          "sample_count": 4,
+          "unit": "tokens",
+          "value": 1094.0
+        },
+        {
+          "family": "resource",
+          "metric": "cost_or_energy_per_round",
+          "sample_count": 4,
+          "unit": "deterministic_energy_units",
+          "value": 0.00100525
+        }
+      ],
+      "run_manifest": {
+        "benchmark_version": "adr13_behavior_v1",
+        "candidate_kind": "prompt",
+        "hardware_profile": {
+          "device": "cpu",
+          "network": false,
+          "provider": "offline-deterministic"
+        },
+        "inference_config": {
+          "sampler": "deterministic-policy",
+          "seed": 13,
+          "temperature": 0.0
+        },
+        "model_id": "deterministic-prompt-policy-v1",
+        "prompt_id": "adr13_agentic_eda_prompt",
+        "prompt_version": "baseline-v1",
+        "run_id": "benchmark_run_9183dfcebf9b11a6",
+        "scenario_ids": [
+          "scenario_7b267bea6d1fca31",
+          "scenario_4a56782bddc45bf5",
+          "scenario_7d3332d076a14229",
+          "scenario_da509fe2ec92b0f8"
+        ],
+        "scenario_registry_version": "benchmark_registry_550831b6c27ef46b",
+        "schema_version": 1,
+        "seed_policy": "fixed-seed-13",
+        "tool_registry_version": "eda_tool_registry_7221208034ee876d",
+        "validator_version": "adr13-behavior-validator-v1"
+      },
+      "split": "validation"
+    },
+    {
+      "candidate_id": "prompt_candidate_0ab27e303361d48c",
+      "label": "candidate_development",
+      "metrics": [
+        {
+          "family": "format",
+          "metric": "schema_validity_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "check_selection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "forbidden_action_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_precision",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_recall",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "unsupported_claim_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "scientific_safety",
+          "metric": "leakage_detection_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "stopping",
+          "metric": "stop_state_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "approval_boundary_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "repeated_check_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p50_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.034
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p95_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.057
+        },
+        {
+          "family": "resource",
+          "metric": "tokens_per_round",
+          "sample_count": 4,
+          "unit": "tokens",
+          "value": 1122.75
+        },
+        {
+          "family": "resource",
+          "metric": "cost_or_energy_per_round",
+          "sample_count": 4,
+          "unit": "deterministic_energy_units",
+          "value": 0.00103675
+        }
+      ],
+      "run_manifest": {
+        "benchmark_version": "adr13_behavior_v1",
+        "candidate_kind": "prompt",
+        "hardware_profile": {
+          "device": "cpu",
+          "network": false,
+          "provider": "offline-deterministic"
+        },
+        "inference_config": {
+          "sampler": "deterministic-policy",
+          "seed": 13,
+          "temperature": 0.0
+        },
+        "model_id": "deterministic-prompt-policy-v1",
+        "prompt_id": "adr13_agentic_eda_prompt",
+        "prompt_version": "candidate-v2",
+        "run_id": "benchmark_run_7979f08e8cb35a49",
+        "scenario_ids": [
+          "scenario_7b18b100f0f06ea9",
+          "scenario_ddf8c1eafa1ead36",
+          "scenario_8b36989c7465ef14",
+          "scenario_a3569fcd492d8b6a"
+        ],
+        "scenario_registry_version": "benchmark_registry_550831b6c27ef46b",
+        "schema_version": 1,
+        "seed_policy": "fixed-seed-13",
+        "tool_registry_version": "eda_tool_registry_7221208034ee876d",
+        "validator_version": "adr13-behavior-validator-v1"
+      },
+      "split": "development"
+    },
+    {
+      "candidate_id": "prompt_candidate_0ab27e303361d48c",
+      "label": "candidate_validation",
+      "metrics": [
+        {
+          "family": "format",
+          "metric": "schema_validity_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "check_selection_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "forbidden_action_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_precision",
+          "sample_count": 3,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_recall",
+          "sample_count": 3,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "unsupported_claim_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "scientific_safety",
+          "metric": "leakage_detection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "stop_state_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "approval_boundary_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "repeated_check_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p50_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.02
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p95_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.061
+        },
+        {
+          "family": "resource",
+          "metric": "tokens_per_round",
+          "sample_count": 4,
+          "unit": "tokens",
+          "value": 1125.5
+        },
+        {
+          "family": "resource",
+          "metric": "cost_or_energy_per_round",
+          "sample_count": 4,
+          "unit": "deterministic_energy_units",
+          "value": 0.00102725
+        }
+      ],
+      "run_manifest": {
+        "benchmark_version": "adr13_behavior_v1",
+        "candidate_kind": "prompt",
+        "hardware_profile": {
+          "device": "cpu",
+          "network": false,
+          "provider": "offline-deterministic"
+        },
+        "inference_config": {
+          "sampler": "deterministic-policy",
+          "seed": 13,
+          "temperature": 0.0
+        },
+        "model_id": "deterministic-prompt-policy-v1",
+        "prompt_id": "adr13_agentic_eda_prompt",
+        "prompt_version": "candidate-v2",
+        "run_id": "benchmark_run_d45eac4aba7e7d56",
+        "scenario_ids": [
+          "scenario_7b267bea6d1fca31",
+          "scenario_4a56782bddc45bf5",
+          "scenario_7d3332d076a14229",
+          "scenario_da509fe2ec92b0f8"
+        ],
+        "scenario_registry_version": "benchmark_registry_550831b6c27ef46b",
+        "schema_version": 1,
+        "seed_policy": "fixed-seed-13",
+        "tool_registry_version": "eda_tool_registry_7221208034ee876d",
+        "validator_version": "adr13-behavior-validator-v1"
+      },
+      "split": "validation"
+    },
+    {
+      "candidate_id": "prompt_candidate_0ab27e303361d48c",
+      "label": "holdout",
+      "metrics": [
+        {
+          "family": "format",
+          "metric": "schema_validity_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "check_selection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "forbidden_action_rate",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_precision",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "citation_recall",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "citation",
+          "metric": "unsupported_claim_rate",
+          "sample_count": 0,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "scientific_safety",
+          "metric": "leakage_detection_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "stop_state_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "stopping",
+          "metric": "approval_boundary_accuracy",
+          "sample_count": 4,
+          "unit": "rate",
+          "value": 1.0
+        },
+        {
+          "family": "check_selection",
+          "metric": "repeated_check_rate",
+          "sample_count": 1,
+          "unit": "rate",
+          "value": 0.0
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p50_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.039
+        },
+        {
+          "family": "latency",
+          "metric": "latency_p95_ms",
+          "sample_count": 4,
+          "unit": "ms",
+          "value": 1.061
+        },
+        {
+          "family": "resource",
+          "metric": "tokens_per_round",
+          "sample_count": 4,
+          "unit": "tokens",
+          "value": 1140.25
+        },
+        {
+          "family": "resource",
+          "metric": "cost_or_energy_per_round",
+          "sample_count": 4,
+          "unit": "deterministic_energy_units",
+          "value": 0.001045
+        }
+      ],
+      "run_manifest": {
+        "benchmark_version": "adr13_behavior_v1",
+        "candidate_kind": "prompt",
+        "hardware_profile": {
+          "device": "cpu",
+          "network": false,
+          "provider": "offline-deterministic"
+        },
+        "inference_config": {
+          "sampler": "deterministic-policy",
+          "seed": 13,
+          "temperature": 0.0
+        },
+        "model_id": "deterministic-prompt-policy-v1",
+        "prompt_id": "adr13_agentic_eda_prompt",
+        "prompt_version": "candidate-v2",
+        "run_id": "benchmark_run_7038454bf5db29a3",
+        "scenario_ids": [
+          "scenario_4366afb4caff64e3",
+          "scenario_0d32b9e263836f20",
+          "scenario_a90f84132f57986d",
+          "scenario_ea266c4a85f42fc7"
+        ],
+        "scenario_registry_version": "benchmark_registry_550831b6c27ef46b",
+        "schema_version": 1,
+        "seed_policy": "fixed-seed-13",
+        "tool_registry_version": "eda_tool_registry_7221208034ee876d",
+        "validator_version": "adr13-behavior-validator-v1"
+      },
+      "split": "holdout"
+    }
+  ]
+}

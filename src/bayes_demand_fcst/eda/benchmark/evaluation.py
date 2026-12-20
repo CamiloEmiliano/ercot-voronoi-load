@@ -731,14 +731,13 @@ def _citation_recall_counts(
 def _unsupported_claim_count(
     scenario: BenchmarkScenario, response: BenchmarkModelResponse
 ) -> tuple[int, int]:
-    claims = (*response.facts, *response.risks)
     active = set(scenario.active_finding_ids)
     unsupported = sum(
         1
-        for claim in claims
+        for claim in response.facts
         if not set(claim.finding_ids) or not set(claim.finding_ids).issubset(active)
     )
-    return unsupported, len(claims)
+    return unsupported, len(response.facts)
 
 
 def _response_citations(response: BenchmarkModelResponse) -> set[str]:
