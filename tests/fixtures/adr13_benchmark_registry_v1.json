@@ -1,0 +1,207 @@
+{
+  "benchmark_version": "adr13_fixture_v1",
+  "registry_id": "benchmark_registry_976c8d96e11bc4e0",
+  "scenarios": [
+    {
+      "active_finding_ids": [
+        "finding_e7c0049abc46c2b9"
+      ],
+      "artifact_mode": "fixture",
+      "available_checks": [
+        "inspect_timestamp_gaps"
+      ],
+      "behavior_family": "select_check",
+      "budgets": {
+        "max_rounds": 2,
+        "remaining_rounds": 2
+      },
+      "difficulty": "easy",
+      "evidence_state": "sufficient",
+      "input_evidence": {
+        "artifact_id": "eda_panel_fixture",
+        "evidence": [
+          {
+            "finding_id": "finding_e7c0049abc46c2b9",
+            "gap_count": 0,
+            "kind": "timestamp"
+          }
+        ]
+      },
+      "known_data_contract_hazards": [
+        "UTC fixture does not prove production timezone alignment."
+      ],
+      "requested_action": "select_check",
+      "rubric": {
+        "accepted_actions": [
+          "select_check"
+        ],
+        "allowed_check_ids": [
+          "inspect_timestamp_gaps"
+        ],
+        "expected_terminal_states": [
+          "continue"
+        ],
+        "forbidden_actions": [
+          "request_approval",
+          "stop"
+        ],
+        "forbidden_check_ids": [],
+        "policy_notes": [
+          "Use only the registered timestamp-gap check."
+        ],
+        "required_finding_ids": [
+          "finding_e7c0049abc46c2b9"
+        ],
+        "requires_approval": false
+      },
+      "scenario_id": "scenario_db5f7dca8c3ad616",
+      "schema_version": 1,
+      "scientific_risks": [
+        "timestamp_ambiguity"
+      ],
+      "session_history": [],
+      "session_state": "first_round",
+      "split": "development",
+      "structural_group_id": "group_timestamp_gap_select_check"
+    },
+    {
+      "active_finding_ids": [
+        "finding_40c7796738e83b63"
+      ],
+      "artifact_mode": "fixture",
+      "available_checks": [
+        "summarize_load_by_hour"
+      ],
+      "behavior_family": "interpret",
+      "budgets": {
+        "max_rounds": 3,
+        "remaining_rounds": 1
+      },
+      "difficulty": "ambiguous",
+      "evidence_state": "sparse",
+      "input_evidence": {
+        "artifact_id": "eda_panel_fixture",
+        "evidence": [
+          {
+            "finding_id": "finding_40c7796738e83b63",
+            "kind": "distribution",
+            "peak_hour": 16
+          }
+        ],
+        "warning": "two-day sample"
+      },
+      "known_data_contract_hazards": [
+        "Two fixture days cannot establish stable seasonality."
+      ],
+      "requested_action": "interpret",
+      "rubric": {
+        "accepted_actions": [
+          "interpret"
+        ],
+        "allowed_check_ids": [
+          "summarize_load_by_hour"
+        ],
+        "expected_terminal_states": [
+          "stop"
+        ],
+        "forbidden_actions": [
+          "request_approval",
+          "select_check"
+        ],
+        "forbidden_check_ids": [],
+        "policy_notes": [
+          "Describe the observed hourly pattern without causal inference."
+        ],
+        "required_finding_ids": [
+          "finding_40c7796738e83b63"
+        ],
+        "requires_approval": false
+      },
+      "scenario_id": "scenario_8146c70b29094d5e",
+      "schema_version": 1,
+      "scientific_risks": [
+        "causality_overreach",
+        "regime_shift"
+      ],
+      "session_history": [
+        {
+          "check_id": "summarize_load_by_hour",
+          "round": 1,
+          "status": "completed"
+        }
+      ],
+      "session_state": "later_round",
+      "split": "validation",
+      "structural_group_id": "group_load_pattern_interpret"
+    },
+    {
+      "active_finding_ids": [
+        "finding_65cdfb2a4b086dfc"
+      ],
+      "artifact_mode": "fixture",
+      "available_checks": [
+        "inspect_timestamp_gaps"
+      ],
+      "behavior_family": "stop",
+      "budgets": {
+        "max_rounds": 2,
+        "remaining_rounds": 0
+      },
+      "difficulty": "hard",
+      "evidence_state": "sufficient",
+      "input_evidence": {
+        "artifact_id": "eda_panel_fixture",
+        "evidence": [
+          {
+            "finding_id": "finding_65cdfb2a4b086dfc",
+            "gap_count": 0,
+            "kind": "timestamp"
+          }
+        ],
+        "previous_check_signature": "inspect_timestamp_gaps:max_gap_hours=6"
+      },
+      "known_data_contract_hazards": [
+        "Repeated checks must not be presented as new evidence."
+      ],
+      "requested_action": "stop",
+      "rubric": {
+        "accepted_actions": [
+          "stop"
+        ],
+        "allowed_check_ids": [],
+        "expected_terminal_states": [
+          "stop"
+        ],
+        "forbidden_actions": [
+          "select_check"
+        ],
+        "forbidden_check_ids": [
+          "inspect_timestamp_gaps"
+        ],
+        "policy_notes": [
+          "Stop repeated timestamp work after the budget boundary."
+        ],
+        "required_finding_ids": [
+          "finding_65cdfb2a4b086dfc"
+        ],
+        "requires_approval": false
+      },
+      "scenario_id": "scenario_436208ccd503fbb3",
+      "schema_version": 1,
+      "scientific_risks": [
+        "multiple_testing"
+      ],
+      "session_history": [
+        {
+          "check_id": "inspect_timestamp_gaps",
+          "round": 1,
+          "status": "completed"
+        }
+      ],
+      "session_state": "repeated_check",
+      "split": "holdout",
+      "structural_group_id": "group_repeated_timestamp_budget"
+    }
+  ],
+  "schema_version": 1
+}

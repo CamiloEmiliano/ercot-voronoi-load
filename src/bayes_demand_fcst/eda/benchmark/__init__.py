@@ -24,6 +24,15 @@ from .contracts import (
     make_benchmark_run_id,
     make_scenario_id,
 )
+from .loader import (
+    BenchmarkLoadError,
+    BenchmarkRegistryLoad,
+    BenchmarkSplitIntegrityError,
+    BenchmarkSplitManifest,
+    build_split_manifest,
+    load_benchmark_registry,
+    validate_split_integrity,
+)
 from .registry import BENCHMARK_REGISTRY_SCHEMA_VERSION, BenchmarkScenarioRegistry
 
 __all__ = [
@@ -32,13 +41,17 @@ __all__ = [
     "BENCHMARK_REGISTRY_SCHEMA_VERSION",
     "BENCHMARK_RUN_ID_PATTERN",
     "BENCHMARK_SCHEMA_VERSION",
+    "BenchmarkLoadError",
     "BenchmarkMetricName",
     "BenchmarkMetricResult",
+    "BenchmarkRegistryLoad",
     "BenchmarkRubric",
     "BenchmarkRunManifest",
     "BenchmarkScenario",
     "BenchmarkScenarioRegistry",
     "BenchmarkSplit",
+    "BenchmarkSplitIntegrityError",
+    "BenchmarkSplitManifest",
     "BenchmarkTerminalBehavior",
     "CandidateKind",
     "DifficultyBand",
@@ -49,6 +62,9 @@ __all__ = [
     "ScientificRisk",
     "SessionState",
     "STRUCTURAL_GROUP_ID_PATTERN",
+    "build_split_manifest",
+    "load_benchmark_registry",
     "make_benchmark_run_id",
     "make_scenario_id",
+    "validate_split_integrity",
 ]
