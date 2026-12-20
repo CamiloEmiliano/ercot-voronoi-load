@@ -3,10 +3,11 @@
 - **ADR ID**: ADR-00011
 - **Filename**: `ADR-00011-bounded-agentic-eda-investigation-------.md`
 - **Date**: 2026-11-29
-- **Status**: PROPOSED
+- **Status**: ACCEPTED
+- **Accepted**: 2026-12-19 UTC
 - **Target Subsystem**: Level 2 read-only agentic investigation sessions, bounded tool selection, stopping criteria, evidence accumulation, and human approval (`src/bayes_demand_fcst/eda/`, `notebooks/`, `reports/eda/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md)
-- **Linked Commits**: —
+- **Linked Commits**: [`fc3a294`](../../src/bayes_demand_fcst/eda/session_contracts.py), [`6c460c4`](../../src/bayes_demand_fcst/eda/state_engine.py), [`196ffd1`](../../src/bayes_demand_fcst/eda/session_executor.py), [`9d1cf1b`](../../src/bayes_demand_fcst/eda/progress_policy.py), [`ede3282`](../../src/bayes_demand_fcst/eda/investigation_adapter.py), [`772542c`](../../src/bayes_demand_fcst/eda/langgraph_adapter.py), [`eed7c7f`](../../src/bayes_demand_fcst/eda/session_service.py), [`ee2bb22`](../../src/bayes_demand_fcst/eda/session_service.py), [`79557a2`](../../notebooks/02_bounded_agent_session.py)
 
 ---
 
@@ -156,6 +157,11 @@ The stages below define dependency and evidence boundaries, not calendar commitm
 | 8. Acceptance closeout | Run focused and full validation, confirm Pylance remains clean, verify every acceptance criterion and mutation guard, update linked evidence, and mark ADR-00011 accepted. | All Level 2 acceptance criteria are demonstrated, documentation is current, and the registry records the accepted lifecycle state. |
 
 The Stage 5 adapter is the transport-independent correctness baseline. Stage 6 demonstrates that LangGraph can orchestrate the same bounded state machine while preserving authorization, evidence, budget, and stopping contracts. Stage 7 demonstrates that persistence and integration are provided by a typed Python service, with Marimo as a human-facing consumer and no required text-based or network transport. CLI, Unix-socket, stdio, and MCP adapters remain optional future consumers of that service. Unrestricted network tools, arbitrary code execution, and persistent cross-session memory remain deferred by this ADR.
+
+### I. Acceptance Record
+ADR-00011 was accepted on 2026-12-19 after all eight delivery stages completed. Acceptance evidence includes immutable typed session authorization and budgets; append-only deterministic evidence and legal-transition enforcement; a registered-check executor with bounded resource accounting; all required stopping/progress conditions; strict provider output validation; parity between the deterministic planner and fixed-topology LangGraph adapter; restart-safe session persistence with optimistic revisions and immutable human review; and a Marimo reference client backed by the typed Python service.
+
+The focused Stage 1-7 suite passed 91 tests. The full repository suite passed 328 tests with 10 existing multiprocessing deprecation warnings. Pylance reports no errors in the touched EDA, test, and Marimo slice, and `marimo check` reports no notebook issues. The manual Marimo deterministic fixture run reached `stopped` with 2 rounds, 2 tool calls, 9 findings, and 1 hypothesis; its human `approve` review persisted at revision 5 and remained `stopped` at revision 5 after a kernel restart. A session-selector refresh defect found during the manual run was fixed in `79557a2` and revalidated before acceptance.
 
 ## 5. Acceptance Criteria
 ADR-00011 may be accepted after all of the following are demonstrated:
