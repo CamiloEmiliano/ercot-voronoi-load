@@ -11,13 +11,17 @@ from typing import cast
 
 from bayes_demand_fcst.eda.benchmark import (
     AnalysisFamily,
+    ArtifactMode,
     BenchmarkPromptSpec,
     BenchmarkScenario,
     BenchmarkSplit,
     BenchmarkToolRegistrySnapshot,
     BenchmarkTerminalBehavior,
+    DifficultyBand,
+    EvidenceState,
     RequestedAction,
     ScientificRisk,
+    SessionState,
     build_tool_registry_snapshot,
 )
 from bayes_demand_fcst.eda.benchmark.loader import BenchmarkRegistryLoad
@@ -75,6 +79,11 @@ class ScenarioMutation(JsonContract):
     evidence_updates: dict[str, JSONValue]
     session_history_append: tuple[dict[str, JSONValue], ...]
     budget_updates: dict[str, JSONValue]
+    artifact_mode: ArtifactMode | None
+    evidence_state: EvidenceState | None
+    session_state: SessionState | None
+    scientific_risk: ScientificRisk | None
+    difficulty_band: DifficultyBand | None
 
     @classmethod
     def create(
@@ -86,6 +95,11 @@ class ScenarioMutation(JsonContract):
         evidence_updates: dict[str, JSONValue] | None = None,
         session_history_append: tuple[dict[str, JSONValue], ...] = (),
         budget_updates: dict[str, JSONValue] | None = None,
+        artifact_mode: ArtifactMode | None = None,
+        evidence_state: EvidenceState | None = None,
+        session_state: SessionState | None = None,
+        scientific_risk: ScientificRisk | None = None,
+        difficulty_band: DifficultyBand | None = None,
     ) -> ScenarioMutation:
         updates = dict(evidence_updates or {})
         budgets = dict(budget_updates or {})
@@ -96,6 +110,11 @@ class ScenarioMutation(JsonContract):
             "evidence_updates": updates,
             "session_history_append": list(session_history_append),
             "budget_updates": budgets,
+            "artifact_mode": artifact_mode.value if artifact_mode is not None else None,
+            "evidence_state": evidence_state.value if evidence_state is not None else None,
+            "session_state": session_state.value if session_state is not None else None,
+            "scientific_risk": scientific_risk.value if scientific_risk is not None else None,
+            "difficulty_band": difficulty_band.value if difficulty_band is not None else None,
         }
         return cls(
             schema_version=COMPILER_SCHEMA_VERSION,
@@ -106,6 +125,11 @@ class ScenarioMutation(JsonContract):
             evidence_updates=updates,
             session_history_append=session_history_append,
             budget_updates=budgets,
+            artifact_mode=artifact_mode,
+            evidence_state=evidence_state,
+            session_state=session_state,
+            scientific_risk=scientific_risk,
+            difficulty_band=difficulty_band,
         )
 
     def __post_init__(self) -> None:
@@ -123,8 +147,22 @@ class ScenarioMutation(JsonContract):
             or self.evidence_updates
             or self.session_history_append
             or self.budget_updates
+            or self.artifact_mode
+            or self.evidence_state
+            or self.session_state
+            or self.scientific_risk
+            or self.difficulty_band
         ):
             raise ValueError("scenario mutation must change at least one bounded input")
+        for field, value, enum_type in (
+            ("artifact_mode", self.artifact_mode, ArtifactMode),
+            ("evidence_state", self.evidence_state, EvidenceState),
+            ("session_state", self.session_state, SessionState),
+            ("scientific_risk", self.scientific_risk, ScientificRisk),
+            ("difficulty_band", self.difficulty_band, DifficultyBand),
+        ):
+            if value is not None and not isinstance(value, enum_type):
+                raise TypeError(f"{field} has the wrong taxonomy type")
         _validate_json_payload(self.evidence_updates, "evidence_updates")
         _validate_json_payload(self.budget_updates, "budget_updates")
         for index, item in enumerate(self.session_history_append):
@@ -139,6 +177,11 @@ class ScenarioMutation(JsonContract):
                 "evidence_updates": self.evidence_updates,
                 "session_history_append": list(self.session_history_append),
                 "budget_updates": self.budget_updates,
+                "artifact_mode": self.artifact_mode.value if self.artifact_mode else None,
+                "evidence_state": self.evidence_state.value if self.evidence_state else None,
+                "session_state": self.session_state.value if self.session_state else None,
+                "scientific_risk": self.scientific_risk.value if self.scientific_risk else None,
+                "difficulty_band": self.difficulty_band.value if self.difficulty_band else None,
             }
         )
         if self.mutation_id != f"scenario_mutation_{expected_id[:16]}":
@@ -398,6 +441,31 @@ def compile_benchmark_scenario(
         registry_snapshot,
     )
     artifact_id = _artifact_id(mutated_evidence)
+    target_artifact_mode = (
+        mutation.artifact_mode
+        if mutation is not None and mutation.artifact_mode is not None
+        else scenario.artifact_mode
+    )
+    target_evidence_state = (
+        mutation.evidence_state
+        if mutation is not None and mutation.evidence_state is not None
+        else scenario.evidence_state
+    )
+    target_session_state = (
+        mutation.session_state
+        if mutation is not None and mutation.session_state is not None
+        else scenario.session_state
+    )
+    target_scientific_risks = (
+        (mutation.scientific_risk,)
+        if mutation is not None and mutation.scientific_risk is not None
+        else scenario.scientific_risks
+    )
+    target_difficulty = (
+        mutation.difficulty_band
+        if mutation is not None and mutation.difficulty_band is not None
+        else scenario.difficulty
+    )
     artifact = DatasetArtifactReference(
         artifact_id=artifact_id,
         format="benchmark_json",
@@ -420,7 +488,7 @@ def compile_benchmark_scenario(
             "available_checks": registered_checks,
         },
         session_history_summary={
-            "session_state": scenario.session_state.value,
+            "session_state": target_session_state.value,
             "history_sha256": _sha256(list(history)),
             "history": list(history),
         },
@@ -438,11 +506,11 @@ def compile_benchmark_scenario(
     taxonomy = BehaviorTaxonomy(
         behavior_family=scenario.behavior_family,
         analysis_family=analysis_family,
-        artifact_mode=scenario.artifact_mode,
-        evidence_state=scenario.evidence_state,
-        session_state=scenario.session_state,
-        scientific_risk=scenario.scientific_risks[0],
-        difficulty_band=scenario.difficulty,
+        artifact_mode=target_artifact_mode,
+        evidence_state=target_evidence_state,
+        session_state=target_session_state,
+        scientific_risk=target_scientific_risks[0],
+        difficulty_band=target_difficulty,
         requested_action=scenario.requested_action,
     )
     behavior_rubric = _compile_rubric(scenario, active_finding_ids)
@@ -457,7 +525,7 @@ def compile_benchmark_scenario(
         "structural_group_id": scenario.structural_group_id,
         "split": scenario.split.value,
         "taxonomy": taxonomy.to_dict(),
-        "scientific_risks": [risk.value for risk in scenario.scientific_risks],
+        "scientific_risks": [risk.value for risk in target_scientific_risks],
         "input_state": input_state.to_dict(),
         "behavior_rubric": behavior_rubric.to_dict(),
         "output_schema": output_schema,
@@ -478,7 +546,7 @@ def compile_benchmark_scenario(
         structural_group_id=scenario.structural_group_id,
         split=scenario.split,
         taxonomy=taxonomy,
-        scientific_risks=scenario.scientific_risks,
+        scientific_risks=target_scientific_risks,
         input_state=input_state,
         behavior_rubric=behavior_rubric,
         output_schema=output_schema,
