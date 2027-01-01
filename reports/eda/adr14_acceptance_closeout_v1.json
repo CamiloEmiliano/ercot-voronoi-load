@@ -1,0 +1,33 @@
+{
+  "baseline_candidate_id": "prompt_candidate_0ab27e303361d48c",
+  "gates": [
+    {
+      "detail": "Stage 10 local compute gate aborted; exact trainer stack and candidate are unverified, so no adapter exists.",
+      "gate": "candidate_available",
+      "passed": false
+    }
+  ],
+  "holdout_comparison": null,
+  "holdout_exposure_count": 0,
+  "inference_evidence": null,
+  "policy": {
+    "max_holdout_exposure_count": 1,
+    "maximum_hard_failure_regression": 0.0,
+    "maximum_latency_ratio": 1.25,
+    "maximum_peak_vram_mib": 7680,
+    "maximum_token_ratio": 1.2,
+    "minimum_target_improvement": 0.04,
+    "policy_id": "promotion_policy_fbec1173627e2bec",
+    "policy_version": "adr14_promotion_closeout_v1",
+    "schema_version": 1
+  },
+  "report_id": "promotion_decision_6b12c1cc6754eba7",
+  "report_sha256": "6b12c1cc6754eba76545a8a8a7f2e891407b0a1ac54e97215ad74581357681fd",
+  "rollback_candidate_id": "prompt_candidate_0ab27e303361d48c",
+  "schema_version": 1,
+  "selected_prefix_id": "training_prefix_not_selected",
+  "status": "no_tuned_candidate",
+  "target_improvement": 0.0,
+  "termination_reason": "Stage 10 local compute gate aborted; exact trainer stack and candidate are unverified, so no adapter exists.",
+  "tuned_candidate_id": null
+}
