@@ -1,0 +1,69 @@
+{
+  "candidate": {
+    "attention_implementation": "unverified-linear-attention",
+    "attention_verified": false,
+    "candidate_id": "training_candidate_f44d35f8b578cd93",
+    "context_tokens": 4096,
+    "effective_batch_size": 8,
+    "gradient_checkpointing": true,
+    "micro_batch_size": 1,
+    "model_id": "Qwen/Qwen3-8B",
+    "model_revision": "unverified-checkpoint",
+    "optimizer": "paged_adamw_8bit",
+    "parameter_count": 8000000000,
+    "quantization": "unverified",
+    "runtime_backend": "pytorch",
+    "schema_version": 1,
+    "tokenizer_revision": "unverified-tokenizer",
+    "trainable_modules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "external_offer": null,
+  "host": {
+    "free_disk_bytes": 862471798784,
+    "gpus": [
+      {
+        "cuda_available": false,
+        "cuda_runtime_version": null,
+        "driver_version": "577.00",
+        "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+        "total_memory_mib": 8192
+      }
+    ],
+    "host_id": "compute_host_57fa13901a9fc9e0",
+    "host_label": "casper",
+    "package_versions": {
+      "accelerate": null,
+      "bitsandbytes": null,
+      "peft": null,
+      "torch": null,
+      "transformers": null
+    },
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python_executable": "/home/caspe/practice/bayes_demand_fcst/.venv/bin/python",
+    "python_version": "3.13.14",
+    "schema_version": 1,
+    "total_system_ram_mib": 24032
+  },
+  "measured_headroom_mib": null,
+  "policy": {
+    "external_max_direct_cost": 20.0,
+    "local_max_checkpoint_bytes": 2000000000,
+    "local_max_wall_clock_seconds": 120.0,
+    "local_total_vram_mib": 8192,
+    "policy_id": "compute_policy_b9ad6927513aa05f",
+    "policy_version": "adr14_compute_actuals_v1",
+    "required_local_headroom_mib": 512,
+    "schema_version": 1
+  },
+  "projected_external_cost": null,
+  "report_id": "compute_pilot_d9abe963e881dc49",
+  "report_sha256": "d9abe963e881dc4945e9be66f536a9b1a0ce7a90610875269599cb88ec10e6a6",
+  "schema_version": 1,
+  "selected_branch": "no_eligible_target",
+  "smoke_metrics": null,
+  "status": "aborted",
+  "termination_reason": "attention implementation is not verified; missing trainer packages: torch, transformers, peft, bitsandbytes, accelerate; no CUDA-visible local GPU"
+}
