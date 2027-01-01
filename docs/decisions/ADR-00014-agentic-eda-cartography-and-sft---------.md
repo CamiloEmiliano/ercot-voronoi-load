@@ -4,9 +4,12 @@
 - **Filename**: `ADR-00014-agentic-eda-cartography-and-sft---------.md`
 - **Date**: 2026-11-29
 - **Status**: PROPOSED
+- **Implementation Status**: COMPLETE — all twelve delivery stages are implemented and covered; 516 repository tests pass with 10 existing multiprocessing warnings
+- **Current Campaign Outcome**: `NO_TUNED_CANDIDATE` — the measured Stage 10 local pilot aborted before any model smoke run because the exact attention path and trainer stack were unavailable; no untouched holdout was opened
+- **Lifecycle Consequence**: the implementation framework is complete, but this ADR is not lifecycle-accepted and no tuned model is promoted; the ADR-00013 selected prompt candidate remains the rollback/production baseline
 - **Target Subsystem**: Behavior-space dataset cartography, validated adversarial synthetic-data generation, targeted supervised fine-tuning, adapter/model evaluation, and rollback for agentic EDA (`benchmarks/`, `reports/eda/`, model-training artifacts, `tests/`)
 - **Depends On**: [`ADR-00010`](ADR-00010-human-guided-agentic-eda-in-jupyter-----.md), [`ADR-00011`](ADR-00011-bounded-agentic-eda-investigation-------.md), [`ADR-00013`](ADR-00013-agentic-eda-behavior-benchmark----------.md)
-- **Linked Commits**: —
+- **Linked Commits**: [`a0c6cb0`](../../src/bayes_demand_fcst/eda/cartography/contracts.py), [`ff3ed56`](../../src/bayes_demand_fcst/eda/cartography/integrity.py), [`c46c805`](../../src/bayes_demand_fcst/eda/cartography/compiler.py), [`c6032b0`](../../src/bayes_demand_fcst/eda/cartography/expansion.py), [`6d3fab1`](../../src/bayes_demand_fcst/eda/cartography/generator.py), [`a92c669`](../../src/bayes_demand_fcst/eda/cartography/review.py), [`1970746`](../../src/bayes_demand_fcst/eda/cartography/validation.py), [`b3a2bd2`](../../src/bayes_demand_fcst/eda/cartography/cartography.py), [`4afa25a`](../../src/bayes_demand_fcst/eda/cartography/prefixes.py), [`f8c71b1`](../../src/bayes_demand_fcst/eda/cartography/compute.py), [`9f55fa7`](../../src/bayes_demand_fcst/eda/cartography/training.py), [`de4d1a7`](../../src/bayes_demand_fcst/eda/cartography/promotion.py)
 
 ---
 
@@ -148,17 +151,17 @@ A model-generated draft is never self-certifying. Deterministic policies, regist
 Construction MUST follow this bounded loop:
 
 1. Select a target failure or behavior family from ADR-00013 benchmark and cartography results.
-2. Freeze the deterministic evidence producer, check registry, authorization schema, response schema, prompt template, generator/reviewer identities, and validator versions.
-3. Generate a source state by replaying a fixture/approved artifact or by applying a versioned synthetic mutation to a known state. Recompute evidence with deterministic Python; do not hand-enter claimed statistics.
+2. Freeze the split manifest, structural-group ownership, validation/holdout hashes, and training-only generation boundary. Then freeze the deterministic evidence producer, check registry, authorization schema, response schema, prompt template, generator/reviewer identities, and validator versions. Validation and holdout records are unavailable to generator, reviewer, few-shot, or mutation-recipe selection.
+3. Generate a source state by replaying a fixture/approved artifact or by applying a versioned synthetic mutation to a known training/development state. Every descendant inherits the source `structural_group_id`, split, and lineage hash. Recompute evidence with deterministic Python; do not hand-enter claimed statistics.
 4. Derive the behavioral rubric before model generation: accepted actions, forbidden actions, required/forbidden citations, fact/hypothesis/risk boundaries, budget consequence, and terminal state.
 5. The generator LLM produces one or more candidate questions, structured responses, rationales, or code snippets. A different prompt and, when practical, different model/checkpoint are used for the reviewer to reduce shared bias.
 6. The reviewer returns structured findings, not a replacement answer: violated constraint, relevant evidence ID, failed test, severity, and requested repair. It may not modify deterministic evidence or expand the tool authorization.
 7. The generator addresses each finding in a bounded repair round. Repeated failure, unhandled findings, or reviewer disagreement after the configured revision limit produces a rejected/quarantined record, not an unlimited conversation.
 8. For code-bearing candidates, run static checks and focused sandboxed tests against independent fixtures. For EDA responses, run schema, citation, permission, resource, evidence, and stopping validators. Agreement between generator and reviewer never substitutes for these checks.
 9. For each target defect, create or preserve a positive case, a near-miss, an unaffected regression anchor, and the relevant rejected/corrected trajectory.
-10. Run privacy, provenance, duplicate, semantic-diversity, structural-split, and release validators. Record generated, rejected, repaired, and accepted counts.
+10. Run privacy, provenance, duplicate, semantic-diversity, structural-split, lineage, and release validators. Record generated, rejected, repaired, and accepted counts. Prove that every descendant's split and `structural_group_id` match its root source and that no validation/holdout identifier or semantic neighbor appears in training-only generation inputs.
 11. Perform sampled human or deterministic policy audit according to the release risk level. Manual per-row approval is optional; ambiguous cases that validators cannot resolve are quarantined or excluded from SFT.
-12. Release a reproducible dataset artifact containing candidate/review/repair trace IDs, deterministic rubric and validator versions, final targets, checksums, and the documented sampling policy.
+12. Release a reproducible dataset artifact containing candidate/review/repair trace IDs, root-source and split lineage hashes, deterministic rubric and validator versions, final targets, nested-prefix manifests, checksums, and the documented sampling policy.
 
 The adversarial loop SHOULD be rerun periodically as benchmark failures, check contracts, or model tendencies change. Reviewer prompts/models SHOULD be rotated across releases, and perturbation families SHOULD be varied so one generator-reviewer pair cannot dominate the corpus. Accepted final examples and selected `candidate -> critique -> repair` trajectories are useful SFT targets; rejected cases remain negative/evaluation evidence unless their rubric can be proven independently.
 
@@ -181,17 +184,37 @@ Additional coordinates MAY include semantic novelty, cluster density, evidence l
 
 The split policy distinguishes:
 
-- **training/development**: SFT examples and prompt-development scenarios;
-- **validation**: checkpoint, hyperparameter, and sampling-policy selection;
-- **untouched holdout**: final model and prompt claims only.
+- **training/development**: SFT examples, synthetic expansion, prompt-development scenarios, and dataset-size learning-curve construction;
+- **validation**: checkpoint, hyperparameter, sampling-policy, nested-dataset-size selection, and model/pipeline configuration selection;
+- **untouched holdout**: one final model, prompt, and selected-dataset claim after the development and validation choices are frozen.
 
-All transformations of the same source scenario or evidence mutation share one `structural_group_id` and MUST remain in one split. Exact duplicates, normalized-field duplicates, template clones, and near-semantic neighbors MUST be detected before release. A whole behavior template, risk trigger, artifact mode, or stopped-session pattern SHOULD be reserved as a structural holdout where practical rather than merely changing its wording.
+The source scenarios and `structural_group_id` assignments MUST be split and hashed before targeted synthetic augmentation begins. All transformations, paraphrases, candidate/critique/repair trajectories, counterfactuals, and descendant examples of one source scenario inherit that scenario's `structural_group_id` and MUST remain in its assigned split. A row cannot be made independent merely by changing prose, evidence ordering, model identity, or a secondary field. Exact duplicates, normalized-field duplicates, template clones, and near-semantic neighbors MUST be detected before release.
 
-The holdout is frozen before targeted data augmentation. ADR-00013 benchmark holdouts, prompt few-shots, and any examples inspected to guide a training intervention MUST NOT enter SFT or derivative synthetic generation. New failure families added later require a new dataset version and a fresh holdout designation.
+Generator prompts, reviewer prompts, few-shots, mutation recipes, and human inspection used to target SFT behavior MAY consume training/development records only. They MUST NOT read validation or untouched-holdout inputs. A whole behavior template, risk trigger, artifact mode, or stopped-session pattern SHOULD be reserved as a structural holdout where practical rather than merely changing its wording.
+
+The validation and holdout manifests are frozen before data-size experiments. Any later use of a holdout example to select a dataset prefix, prompt, transformation, checkpoint, hyperparameter, or repair rule converts that example into validation evidence; it MUST be replaced by a newly designated untouched structural holdout before a final claim is made.
 
 Balancing MUST use the behavior taxonomy and structural groups rather than random row shuffling. Common easy templates MAY be downsampled, while hard, ambiguous, safety-critical, and uncovered regions MAY receive targeted additions. The sampling manifest MUST record original and retained counts, per-group caps or weights, source mix, and the triads used for each target failure. A better score from reweighting alone is not evidence that the region has been learned; regression anchors and the held-out structural groups remain mandatory.
 
-No fixed corpus row count is assumed. Release size MUST be justified by independent structural-group coverage and estimated uncertainty on target metrics, not by counting paraphrases. A learning-curve checkpoint SHOULD compare behavior gain and non-regression as examples are added; further volume requires a diagnosed uncovered region rather than a generic request for more data. Reports MUST distinguish total rows, unique source scenarios, structural groups, accepted trajectories, and validated final targets.
+No fixed corpus row count is assumed. Dataset-size selection MUST use a contamination-contained nested learning-curve experiment. Given a frozen training pool $\mathcal D_{\text{train}}$, construct ordered prefixes
+
+$$
+\mathcal D_{n_1}\subset\mathcal D_{n_2}\subset\cdots\subset\mathcal D_{n_K}\subseteq\mathcal D_{\text{train}},
+$$
+
+where each prefix adds complete structural triads or the smallest declared behavior-region unit rather than arbitrary rows. Every nested dataset version MUST record its parent dataset, exact added example IDs, structural-group additions, hashes, seed, sampling policy, and semantic-duplicate report. The original frozen validation and holdout are never included in any prefix.
+
+Every checkpoint at size $n_k$ MUST be evaluated against the same fixed validation scenario set. The comparison is paired because the validation outcomes at adjacent sizes share the same scenarios. For each structural group $g$ and metric $m$, the primary experiment records
+
+$$
+\Delta M_{k,m,g}=M_{m,g}(n_k)-M_{m,g}(n_{k-1}).
+$$
+
+Bootstrap or resampling uncertainty MUST preserve scenario and structural-group pairing rather than treating rows as independent. At least one repeated seed or checkpoint run SHOULD be used to distinguish target improvement from training noise. Safety, citation, authorization, stopping, and forbidden-action gates are hard non-regression constraints rather than terms that can be offset by an average gain.
+
+Dataset growth stops when the added structural region fails to produce a practically meaningful improvement on the fixed validation set, or when a sufficient release version has met the target and the paired uncertainty includes no important remaining gain. The selection rule MUST define the minimum material improvement, confidence or uncertainty method, repetition policy, and tolerated non-regression margin before evaluating the prefixes. Increasing the corpus after inspecting these validation results is allowed only by returning to the training-only source pool and declaring the new targeted region; it MUST NOT add validation or holdout examples.
+
+After the selected $n_k$, prompt/configuration, and training candidate are frozen, the untouched holdout MAY be evaluated once for the final promotion claim. A holdout failure returns the experiment to development and invalidates that holdout for future selection; a new untouched holdout must be designated before another final claim. Reports MUST distinguish total rows, unique source scenarios, structural groups, accepted trajectories, nested-prefix additions, paired validation deltas, and validated final targets.
 
 ### E. Validated Targets and Ambiguity
 A gold target is the combination of a deterministic input state, a reproducibly derived behavior rubric, validator results, and one schema-valid canonical response. A model reviewer may improve the wording or expose errors in the candidate, but deterministic contracts remain the authority for accepted actions, evidence citations, permissions, and terminal state. A gold target is not an assertion that exactly one wording or action is universally preferred.
@@ -223,7 +246,7 @@ Training data MUST target stable, reproducible behavior deficits identified by [
 - detecting forbidden actions;
 - terminating or requesting approval correctly.
 
-Training data MUST NOT teach current project facts that should be supplied through deterministic evidence, retrieval, or a data contract. It also MUST NOT silently discard required evidence merely to reduce sequence length or memory use. A training run consumes one released dataset version and records the exact record checksums, formatter, generation/reviewer/policy versions, validator results, audit sample, and split manifest used.
+Training data MUST NOT teach current project facts that should be supplied through deterministic evidence, retrieval, or a data contract. It also MUST NOT silently discard required evidence merely to reduce sequence length or memory use. A training run consumes one explicitly selected nested dataset prefix and records the exact parent dataset version, prefix ID, added-record and structural-group IDs, record checksums, formatter, generation/reviewer/policy versions, validator results, audit sample, split manifest, fixed validation manifest, and holdout-exposure status used.
 
 ### G. Compute Envelope and Feasibility Protocol
 Every tuning campaign MUST freeze a versioned compute manifest before training. This manifest defines separate limits for training, benchmark evaluation, and local inference; actual values are set from the measured host rather than assumed from model-family marketing specifications. Two distinct planning priors exist: the prior **Qwen2.5 7B** SFT run used approximately 60 GB VRAM, while a **Qwen3 8B with a purported linear-attention implementation** may use approximately 5.5 GB during regular local operation. The latter has unknown SFT overhead and must be measured. The local accelerator exposes 8192 MiB total.
@@ -279,7 +302,9 @@ Every fine-tuning experiment MUST record:
 - source/provenance mix, coverage report, deterministic policy/rubric version, generator and reviewer model/prompt versions, repair configuration, validator versions, sampled-audit result, and privacy/sanitization result;
 - generated, rejected, repaired, accepted, quarantined, and final-example counts by behavior family;
 - prompt/output template version;
-- split manifest, structural-group counts, duplicate/semantic-diversity report, trajectory hashes, and holdout hash;
+- split manifest, structural-group counts, duplicate/semantic-diversity report, trajectory hashes, source-lineage hash, and validation/holdout hashes;
+- nested dataset-prefix ID, parent dataset ID, exact added example and structural-group IDs, paired validation result manifest, repetition/seed set, marginal-gain rule, uncertainty method, and stop reason;
+- fixed validation-scenario hash and holdout-exposure count, which MUST be zero during all dataset-size and checkpoint selection runs;
 - training configuration and random seeds;
 - frozen compute manifest and measured training/evaluation actuals;
 - provider, listing/host trust class, GPU identity, quoted rate, direct cost, and Python/CUDA/framework compatibility record;
@@ -289,7 +314,7 @@ Every fine-tuning experiment MUST record:
 - regression and safety deltas against the prompt-only baseline;
 - known failure examples and rollback instructions.
 
-A tuned model may be promoted only if it passes the held-out criteria defined by ADR-00013, does not regress hard safety, citation, or authorization cases, and fits both the declared training campaign and local inference compute envelopes. The base prompt-only model remains the fallback.
+A tuned model may be promoted only after the selected nested prefix, model checkpoint, and configuration are frozen from validation results; the untouched holdout is then evaluated once for the final claim. It must pass the held-out criteria defined by ADR-00013, show a material targeted improvement without hard safety, citation, authorization, stopping, or resource regression, and fit both the declared training campaign and local inference compute envelopes. If the holdout influences any subsequent data, prompt, checkpoint, or repair choice, that promotion is invalid and a new untouched holdout is required. The base prompt-only model remains the fallback.
 
 ### I. Continual Improvement Without Contamination
 New synthetic, production-derived, or optional human cases may enter the released corpus only after:
@@ -306,6 +331,28 @@ New synthetic, production-derived, or optional human cases may enter the release
 The system MUST periodically run new adversarial loops against uncovered regions and regression anchors. A generator-reviewer pair may vary across releases to limit correlated style or reasoning bias, but it may not inspect or generate from untouched holdout examples. Human sessions or audits MAY be incorporated as realism anchors; they MUST NOT be appended automatically and are not required for ordinary releases.
 
 This is not model self-certification. Model output is a candidate until deterministic validators and the frozen rubric accept it. Accepted rows retain synthetic/adversarial provenance, and rejected or repaired trajectories remain available for evaluation and negative-example research without being mislabeled as validated demonstrations.
+
+### J. Incremental Delivery Plan
+An initial ADR defines the data, training, and promotion boundaries; implementation stages may be added once the ADR-00013 benchmark contracts, Level 1/2 evidence services, and repository constraints are known. This plan refines delivery sequencing without changing the decision, acceptance criteria, prompt-first dependency, or deterministic authority above.
+
+The stages below define independently testable boundaries, not calendar commitments. Each stage MUST end with focused validation, a staged diff review, and a separate git commit. Provider integrations, synthetic generation, and training are injected behind typed Python interfaces so early stages remain testable without a model endpoint, GPU, or cloud rental.
+
+| Stage | Implementation Slice | Exit Evidence and Commit Boundary |
+|---|---|---|
+| 1. Dataset contracts and taxonomy | Add versioned decision-state, rubric, provenance, quality, split, and release-manifest contracts; define behavior/analysis/artifact/evidence/session/risk/difficulty taxonomy IDs and JSON-safe formatting boundaries. | Compact fixtures serialize deterministically; missing evidence, invalid terminal states, unknown taxonomy values, or incomplete provenance fail closed. |
+| 2. Frozen splits and lineage integrity | Implement structural-group split assignment, source/descendant lineage, exact and near-semantic duplicate checks, privacy/path sanitization, and validation/holdout isolation manifests. | A fixture proves every descendant inherits its source split, no structural group crosses splits, holdout hashes are frozen, and generation inputs contain training/development records only. |
+| 3. Deterministic scenario and prompt compiler | Compile approved ADR-00013 fixtures and deterministic mutations into bounded input states; add the versioned formatter that renders one state for multiple model/chat templates without exposing raw paths or unrestricted rows. | The same structured state reproduces the same checksum and prompt; required evidence, check registry, authorization, and schema context remain intact. |
+| 4. Synthetic scenario expansion | Implement deterministic scenario mutations for artifact/evidence/session/risk/difficulty combinations, positive/near-miss/regression-anchor triads, and bounded behavior-region quotas. | Expansion is reproducible, split-safe, structurally labeled, and coverage reports identify accepted, rejected, and uncovered combinations. |
+| 5. Provider-neutral generator | Add a provider protocol plus deterministic mock generator for candidate question/response creation, prompt/model identity, decoding metadata, and candidate trajectory records; no validator authority resides in the provider. | One fixture state produces traceable candidate artifacts without a network service, and provider or prompt drift changes immutable manifest identity. |
+| 6. Reviewer, repair, and quarantine pipeline | Add independent reviewer-result contracts, bounded repair rounds, trajectory linking, disagreement handling, and accepted/rejected/quarantined state transitions with versioned prompts. | A deterministic reviewer repairs one valid fixture, rejects one unsafe fixture, and terminates on the configured revision limit without self-certifying output. |
+| 7. Deterministic validation and release filters | Enforce schema, evidence facts, citations, registered checks, permissions, resource boundaries, terminal state, privacy, code-test, duplicate, and semantic-neighbor checks over generated rows. | Invalid, contradictory, leaking, or unquarantined ambiguous rows cannot enter a released dataset; validator versions and failure reasons are persisted. |
+| 8. Cartography and coverage reporting | Build behavior-region maps from structural labels and ADR-00013 results, including confidence/correctness, variability, density, uncovered cells, source mix, and high-value target regions. | A deterministic fixture report reproduces region assignments and selects at least one diagnosed augmentation target without using embeddings as taxonomy authority. |
+| 9. Nested dataset prefixes and learning curves | Build immutable training-only prefixes, exact added-record/group manifests, fixed-validation paired comparisons, uncertainty/bootstrap logic, seed repetition, hard non-regression gates, and stop-selection reports. | Adjacent prefixes are true supersets, validation scenarios are unchanged and paired, additions remain training-only, holdout exposure remains zero, and the selected prefix is reproducible. |
+| 10. Compute manifest and trainer feasibility pilot | Pin exact trainer/model/tokenizer/runtime/driver/CUDA/quantization state; add local forward/backward/optimizer/checkpoint smoke checks, memory/storage/time/cost actuals, and external data-center eligibility checks. | One bounded pilot either proves measured headroom and checkpoint/load compatibility or records a deterministic abort and selects the approved external/smaller-model branch; no trial-and-error OOM loop is used as evidence. |
+| 11. Parameter-efficient SFT and artifact packaging | Add the reproducible PEFT/SFT runner, tokenizer/formatter binding, seed and checkpoint controls, adapter/model hashes, dataset-prefix consumption, and incremental evaluation hooks. | One selected prefix trains through the chosen checkpoint path and produces a reloadable adapter/model plus immutable training, compute, and artifact manifests. |
+| 12. Holdout promotion, rollback, and acceptance closeout | Run the selected frozen candidate on the untouched holdout once, compare all safety and resource gates to the prompt-only baseline, persist regression evidence, and record promoted or rejected rollback state. | Holdout exposure is exactly one, all acceptance criteria are evidenced, the prompt-only baseline remains executable, and ADR-0014 is accepted only if the promotion evidence is complete and non-regressing. |
+
+Stages 1-9 establish deterministic dataset, contamination, coverage, and compute correctness before model weights are changed. Stage 10 is a feasibility gate rather than an SFT campaign. Stage 11 may proceed only after ADR-00013 evidence identifies a stable learnable gap and the selected prefix/compute manifest is frozen. Stage 12 ends in the recorded promotion or rejection decision; it does not imply that a tuned model must be accepted merely because training completed.
 
 ## 5. Acceptance Criteria
 ADR-00014 may be accepted when:
@@ -334,6 +381,7 @@ ADR-00014 may be accepted when:
 22. The tuned model fits the documented local inference envelope, including target context, memory, load time, and ADR-00013 latency limits, or it is not promoted.
 23. The prompt-only baseline, trained adapter, released dataset, synthetic pipeline, trajectory records, evaluation artifacts, trainer environment, and compute manifest can be independently re-run within the declared budget.
 24. The project can attribute the behavior improvement and compare it to compute consumed and direct spend, distinguishing synthetic coverage, reviewer/repair effects, prompt changes, model adaptation, and deterministic guards.
+25. The released experiment proves that nested training prefixes contain training/development records only; source and synthetic descendant lineage obeys split ownership; the fixed validation set is evaluated with paired scenario-group uncertainty across prefixes; and the untouched holdout is opened once only after the dataset prefix, prompt, configuration, and checkpoint are frozen. Any violation invalidates the final model claim and requires a replacement untouched holdout.
 
 ## 6. Invariants & Guardrails
 - **Evidence Is Input, Not Weight-Based Knowledge**: compact deterministic evidence is present in each scenario; current values, hashes, schemas, units, or artifact availability are not memorized as model facts.
@@ -341,7 +389,8 @@ ADR-00014 may be accepted when:
 - **No Self-Certified Model Output**: generator, teacher, reviewer, and agent outputs are candidates until the deterministic rubric and independent validators accept them; LLM agreement is not ground truth.
 - **Periodic Adversarial Repair**: uncovered or unstable regions trigger bounded generator-reviewer-repair loops, with prompt/model rotation and independent fixtures to expose recurring coding or reasoning tendencies.
 - **Cartography Before SFT**: training examples follow diagnosed behavior gaps, not convenience or volume; target triads and unaffected anchors accompany defect cases.
-- **No Hidden Holdout Leakage**: holdout construction occurs before targeted data generation, and a structural scenario group never crosses a split.
+- **No Hidden Holdout Leakage**: holdout construction occurs before targeted data generation, a structural scenario group never crosses a split, and validation/holdout records never enter generator, reviewer, few-shot, mutation-recipe, or synthetic-repair inputs.
+- **Nested Selection Is Contamination-Contained**: dataset-size experiments add only training/development records to immutable prefixes. Fixed validation supports paired comparisons and repeated seed/checkpoint selection; final holdout evaluation occurs once after every selection decision is frozen.
 - **Behavior Labels, Not Prose Clones**: gold data captures permissible actions, evidence use, terminal state, and validated constraints rather than exact wording. The critic/repair loop may vary wording without changing those constraints.
 - **Human Audit Is Optional at Row Level**: sampled audit improves realism and detects validator gaps, but ordinary dataset construction does not wait for per-row human labels or interaction demonstrations.
 - **Safety Cases Are First-Class**: authorization, citation, leakage, and stop-state scenarios cannot be diluted by easy examples.
@@ -359,3 +408,31 @@ ADR-00014 may be accepted when:
 - **Positive / Guarantees**: converts SFT into a measured behavior-improvement program; provides a reproducible generator-reviewer-repair data pipeline with deterministic acceptance, rejected-trajectory provenance, targeted defect/near-miss/anchor cases, structural holdouts, and sanitization; removes human interaction collection and per-row labeling as delivery bottlenecks; exposes uncovered and fragile regions; supports reproducible local-model adaptation; permits a Qwen3 8B local candidate only after its linear-attention and SFT-memory claims are measured; establishes an 80 GB A100 data-center fallback and observed $1-$2/hour rental range for configurations that do not fit locally; makes stack compatibility, training cost, and local inference feasibility explicit; produces a marketable demonstration of adversarial synthetic-data generation, evaluation, fine-tuning, and compute discipline rather than generic model training.
 - **Negative / Trade-offs**: requires taxonomy maintenance, deterministic scenario generation, reviewer/model rotation, sandbox and validator maintenance, privacy/provenance reporting, repeated checkpoint evaluation, hardware and software-stack profiling, model-training infrastructure, external rental budgeting, and disciplined holdout handling; generator and reviewer models can share blind spots or reinforce stylistic tendencies despite different prompts, so deterministic checks and structural hidden tests remain essential; a small row count may still require substantial engineering because independent structural scenarios are valued over easy paraphrases; the project may need a separately pinned older Python environment or must reject a newer GPU that lacks tested framework/CUDA/Python support; a Qwen3 linear-attention variant may still fail SFT despite lower inference VRAM, and a local pilot consumes engineering time before the external path is selected; fine-tuning may improve tool discipline without improving underlying scientific judgment; promising behavior gains may be rejected because the data is insufficient, the local target cannot serve the resulting model, or the trusted training target exceeds the spend cap.
 - **Deferred**: RLAIF, preference optimization, DPO, online feedback learning, unconstrained or large-scale teacher-model distillation, production model registries, and jointly trained multi-agent critics require later decisions and evidence.
+
+## 8. Implementation and Campaign Closeout
+
+Stages 1 through 12 are implemented as independently testable contracts and executable guards. The implementation commits cover dataset contracts and taxonomy, split/lineage integrity, deterministic compilation, synthetic expansion, provider-neutral generation, review/repair/quarantine, deterministic release filters, cartography, nested prefixes, compute feasibility, PEFT packaging, and one-time holdout promotion/rollback.
+
+The final repository suite completed with **516 passing tests** and 10 existing multiprocessing deprecation warnings. Pylance diagnostics are clean across the ADR-0014 Python surface.
+
+The measured compute campaign stopped at the Stage 10 gate:
+
+- the host exposed an NVIDIA RTX 3070 Laptop GPU with 8192 MiB VRAM;
+- the selected Python environment did not contain Torch, Transformers, PEFT, BitsAndBytes, or Accelerate;
+- CUDA was not visible to that interpreter;
+- the exact Qwen3 checkpoint, tokenizer, attention implementation, and quantization path remained unverified;
+- no verified external data-center offer was available.
+
+Accordingly, no model load, forward pass, backward pass, optimizer step, or checkpoint smoke test was attempted, and the Stage 10 report records an explicit abort rather than an inferred fit. See [`adr14_compute_pilot_v1.json`](../../reports/eda/adr14_compute_pilot_v1.json).
+
+Stage 11 therefore remained an executable, tested PEFT orchestration and packaging boundary, not a claim that weights were trained. Because no adapter exists, Stage 12 recorded `NO_TUNED_CANDIDATE`, retained the ADR-00013 selected prompt candidate as rollback, and preserved the untouched holdout with exposure count zero. See [`adr14_acceptance_closeout_v1.json`](../../reports/eda/adr14_acceptance_closeout_v1.json).
+
+This closeout separates implementation completion from lifecycle acceptance:
+
+- **Implementation**: complete through all twelve planned stages;
+- **SFT campaign**: blocked before training by measured compute and stack evidence;
+- **Production promotion**: not performed;
+- **Untouched holdout**: not opened;
+- **ADR lifecycle**: remains `PROPOSED` because the model-campaign acceptance criteria are intentionally unfulfilled.
+
+A future acceptance update requires an exact model/trainer environment or verified external host, a real bounded compute pilot, an actual PEFT run over a frozen selected prefix, paired ADR-0013 non-SFT/SFT evaluation, local inference proof, and one final untouched-holdout opening. Until then, the prompt-only production path remains authoritative.
